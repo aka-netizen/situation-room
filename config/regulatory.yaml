@@ -1,0 +1,21 @@
+# Регуляторний трекер. Поля stage, next і note ведете ви: дашборд їх показує як є,
+# а сам підтягує пов'язані новини й ставить позначку «можлива зміна стадії», коли модель бачить таку подію.
+# next — дата у форматі РРРР-ММ-ДД (потрапляє в календар) або порожньо.
+acts:
+  - {id: psd3_psr,       juris: "ЄС",      name: "PSD3 / PSR",                                           stage: "уточнити", next: "", note: ""}
+  - {id: ipr,            juris: "ЄС",      name: "Регламент про миттєві платежі 2024/886 (IPR, VoP)",    stage: "уточнити", next: "", note: ""}
+  - {id: amlr,           juris: "ЄС",      name: "AMLR / AMLD6 / AMLA",                                  stage: "уточнити", next: "", note: ""}
+  - {id: ifr,            juris: "ЄС",      name: "Регламент про міжбанківські комісії 2015/751 (IFR)",   stage: "уточнити", next: "", note: ""}
+  - {id: fida,           juris: "ЄС",      name: "FiDA (доступ до фінансових даних)",                    stage: "уточнити", next: "", note: ""}
+  - {id: digital_euro,   juris: "ЄС",      name: "Цифрове євро",                                         stage: "уточнити", next: "", note: ""}
+  - {id: mica,           juris: "ЄС",      name: "MiCA",                                                 stage: "уточнити", next: "", note: ""}
+  - {id: dora,           juris: "ЄС",      name: "DORA",                                                 stage: "уточнити", next: "", note: ""}
+  - {id: ua_payments,    juris: "Україна", name: "Закон «Про платіжні послуги» та зміни до нього",       stage: "уточнити", next: "", note: ""}
+  - {id: ua_interchange, juris: "Україна", name: "Регулювання інтерчейнджу в Україні",                   stage: "уточнити", next: "", note: ""}
+  - {id: nbu_monitoring, juris: "Україна", name: "Постанова НБУ про моніторинг платіжних операцій",      stage: "уточнити", next: "", note: ""}
+  - {id: ua_openbanking, juris: "Україна", name: "Відкритий банкінг в Україні (нормативка НБУ)",         stage: "уточнити", next: "", note: ""}
+  - {id: ua_sepa,        juris: "Україна", name: "Приєднання України до SEPA",                           stage: "уточнити", next: "", note: ""}
+
+# Додаткові події календаря: дедлайни консультацій, засідання комітетів, дати набуття чинності.
+calendar:
+  # - {date: "2027-01-15", title: "Дедлайн консультації EBA щодо ...", act: psd3_psr}

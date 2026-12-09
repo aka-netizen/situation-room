@@ -1,0 +1,233 @@
+# Джерела. Один рядок = одне джерело.
+#   n — назва (унікальна), t — тема за замовчуванням (модель може перевизначити), l — мова (uk/en)
+#   u — одне з трьох:  повна адреса RSS  |  домен (новини сайту беруться через пошук новин)  |  "q:пошуковий запит"
+#   k: report — аналітичний центр; його матеріали потрапляють у щотижневий огляд звітів
+#   d — домен для запасного пошуку, якщо RSS лежить на іншому хості
+# Якщо RSS не відповідає, скрипт сам переходить на пошук новин за доменом. Стан кожного джерела видно на вкладці «Джерела».
+sources:
+  # ── Економіка України
+  - {n: "Економічна правда",        t: ua_econ, l: uk, u: "https://www.epravda.com.ua/rss/"}
+  - {n: "Інтерфакс-Україна",        t: ua_econ, l: uk, u: "https://interfax.com.ua/news/last.rss"}
+  - {n: "Укрінформ",                t: ua_econ, l: uk, u: "https://www.ukrinform.ua/rss/block-lastnews"}
+  - {n: "Forbes Ukraine",           t: ua_econ, l: uk, u: "forbes.ua"}
+  - {n: "LIGA.net Фінанси",         t: ua_econ, l: uk, u: "finance.liga.net"}
+  - {n: "Мінфін (портал)",          t: ua_econ, l: uk, u: "minfin.com.ua"}
+  - {n: "Міністерство фінансів",    t: ua_econ, l: uk, u: "mof.gov.ua"}
+  - {n: "Мінекономіки",             t: ua_econ, l: uk, u: "me.gov.ua"}
+  - {n: "Верховна Рада",            t: ua_econ, l: uk, u: "rada.gov.ua"}
+  - {n: "Кабінет Міністрів",        t: ua_econ, l: uk, u: "kmu.gov.ua"}
+  - {n: "НКЦПФР",                   t: ua_econ, l: uk, u: "nssmc.gov.ua"}
+  - {n: "Фонд гарантування вкладів", t: ua_econ, l: uk, u: "fg.gov.ua"}
+  - {n: "KSE",                      t: ua_econ, l: uk, u: "kse.ua", k: report}
+  - {n: "Центр економічної стратегії", t: ua_econ, l: uk, u: "ces.org.ua", k: report}
+  - {n: "VoxUkraine",               t: ua_econ, l: uk, u: "voxukraine.org", k: report}
+  - {n: "Kyiv Independent",         t: ua_econ, l: en, u: "https://kyivindependent.com/feed/"}
+  - {n: "МВФ про Україну",          t: ua_econ, l: en, u: "q:IMF Ukraine program"}
+
+  # ── Економіка США
+  - {n: "ФРС: пресрелізи",          t: us_econ, l: en, u: "https://www.federalreserve.gov/feeds/press_all.xml"}
+  - {n: "ФРС: виступи",             t: us_econ, l: en, u: "https://www.federalreserve.gov/feeds/speeches.xml"}
+  - {n: "Мінфін США",               t: us_econ, l: en, u: "home.treasury.gov"}
+  - {n: "BLS",                      t: us_econ, l: en, u: "bls.gov"}
+  - {n: "BEA",                      t: us_econ, l: en, u: "bea.gov"}
+  - {n: "ФРБ Нью-Йорка",            t: us_econ, l: en, u: "newyorkfed.org"}
+  - {n: "CNBC Economy",             t: us_econ, l: en, u: "https://www.cnbc.com/id/20910258/device/rss/rss.html", d: "cnbc.com"}
+  - {n: "MarketWatch",              t: us_econ, l: en, u: "https://feeds.content.dowjones.io/public/rss/mw_topstories", d: "marketwatch.com"}
+  - {n: "Brookings",                t: us_econ, l: en, u: "brookings.edu", k: report}
+  - {n: "PIIE",                     t: us_econ, l: en, u: "piie.com", k: report}
+  - {n: "CBO",                      t: us_econ, l: en, u: "cbo.gov", k: report}
+
+  # ── Економіка ЄС
+  - {n: "ЄЦБ",                      t: eu_econ, l: en, u: "https://www.ecb.europa.eu/rss/press.html"}
+  - {n: "Єврокомісія",              t: eu_econ, l: en, u: "ec.europa.eu"}
+  - {n: "Рада ЄС",                  t: eu_econ, l: en, u: "consilium.europa.eu"}
+  - {n: "Європарламент",            t: eu_econ, l: en, u: "europarl.europa.eu"}
+  - {n: "Eurostat",                 t: eu_econ, l: en, u: "q:Eurostat euro area"}
+  - {n: "Euractiv",                 t: eu_econ, l: en, u: "https://www.euractiv.com/feed/"}
+  - {n: "Politico Europe",          t: eu_econ, l: en, u: "https://www.politico.eu/feed/"}
+  - {n: "Банк Англії",              t: eu_econ, l: en, u: "https://www.bankofengland.co.uk/rss/news"}
+  - {n: "Бундесбанк",               t: eu_econ, l: en, u: "bundesbank.de"}
+  - {n: "ЄІБ",                      t: eu_econ, l: en, u: "eib.org"}
+  - {n: "ЄБРР",                     t: eu_econ, l: en, u: "ebrd.com"}
+  - {n: "Bruegel",                  t: eu_econ, l: en, u: "bruegel.org", k: report}
+  - {n: "CEPS",                     t: eu_econ, l: en, u: "ceps.eu", k: report}
+  - {n: "Європейська правда",       t: eu_econ, l: uk, u: "https://www.eurointegration.com.ua/rss/"}
+
+  # ── Економіка Китаю
+  - {n: "SCMP",                     t: cn_econ, l: en, u: "scmp.com"}
+  - {n: "Caixin Global",            t: cn_econ, l: en, u: "caixinglobal.com"}
+  - {n: "Nikkei Asia",              t: cn_econ, l: en, u: "asia.nikkei.com"}
+  - {n: "Xinhua",                   t: cn_econ, l: en, u: "english.news.cn"}
+  - {n: "Народний банк Китаю",      t: cn_econ, l: en, u: "q:PBOC People's Bank of China"}
+  - {n: "Статистика Китаю",         t: cn_econ, l: en, u: "q:China economy data exports PMI"}
+  - {n: "China Briefing",           t: cn_econ, l: en, u: "china-briefing.com"}
+  - {n: "MERICS",                   t: cn_econ, l: en, u: "merics.org", k: report}
+  - {n: "Rhodium Group",            t: cn_econ, l: en, u: "rhg.com", k: report}
+
+  # ── Військові технології
+  - {n: "The War Zone",             t: miltech, l: en, u: "https://www.twz.com/feed"}
+  - {n: "Defense One",              t: miltech, l: en, u: "https://www.defenseone.com/rss/all/"}
+  - {n: "Breaking Defense",         t: miltech, l: en, u: "https://breakingdefense.com/feed/"}
+  - {n: "C4ISRNET",                 t: miltech, l: en, u: "https://www.c4isrnet.com/arc/outboundfeeds/rss/?outputType=xml"}
+  - {n: "Мілітарний",               t: miltech, l: uk, u: "https://mil.in.ua/uk/feed/"}
+  - {n: "Defense Express",          t: miltech, l: uk, u: "defence-ua.com"}
+  - {n: "Army Recognition",         t: miltech, l: en, u: "armyrecognition.com"}
+  - {n: "Naval News",               t: miltech, l: en, u: "https://www.navalnews.com/feed/"}
+  - {n: "Janes",                    t: miltech, l: en, u: "janes.com"}
+  - {n: "DARPA",                    t: miltech, l: en, u: "darpa.mil"}
+  - {n: "Brave1",                   t: miltech, l: uk, u: "q:Brave1 оборонні технології"}
+  - {n: "Дрони та РЕБ",             t: miltech, l: en, u: "q:drone warfare electronic warfare Ukraine"}
+
+  # ── ОПК
+  - {n: "Defense News",             t: defense, l: en, u: "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml"}
+  - {n: "Міноборони України",       t: defense, l: uk, u: "mod.gov.ua"}
+  - {n: "Укроборонпром",            t: defense, l: uk, u: "ukroboronprom.com.ua"}
+  - {n: "АрміяInform",              t: defense, l: uk, u: "armyinform.com.ua"}
+  - {n: "ОПК України",              t: defense, l: uk, u: "q:оборонна промисловість України"}
+  - {n: "НАТО",                     t: defense, l: en, u: "nato.int"}
+  - {n: "Європейське оборонне агентство", t: defense, l: en, u: "eda.europa.eu"}
+  - {n: "Пентагон",                 t: defense, l: en, u: "defense.gov"}
+  - {n: "Shephard Media",           t: defense, l: en, u: "shephardmedia.com"}
+  - {n: "Оборонна промисловість Європи", t: defense, l: en, u: "q:European defence industry production contract"}
+  - {n: "Rheinmetall",              t: defense, l: en, u: "q:Rheinmetall"}
+  - {n: "SIPRI",                    t: defense, l: en, u: "sipri.org", k: report}
+
+  # ── Енергетика
+  - {n: "OilPrice",                 t: energy, l: en, u: "https://oilprice.com/rss/main"}
+  - {n: "EIA",                      t: energy, l: en, u: "eia.gov"}
+  - {n: "ОПЕК",                     t: energy, l: en, u: "q:OPEC+ output decision"}
+  - {n: "МАГАТЕ",                   t: energy, l: en, u: "iaea.org"}
+  - {n: "ENTSO-E",                  t: energy, l: en, u: "entsoe.eu"}
+  - {n: "Міненерго",                t: energy, l: uk, u: "mev.gov.ua"}
+  - {n: "Укренерго",                t: energy, l: uk, u: "ua.energy"}
+  - {n: "Нафтогаз",                 t: energy, l: uk, u: "naftogaz.com"}
+  - {n: "ExPro",                    t: energy, l: uk, u: "expro.com.ua"}
+  - {n: "Енергоатом",               t: energy, l: uk, u: "energoatom.com.ua"}
+  - {n: "МЕА",                      t: energy, l: en, u: "iea.org", k: report}
+  - {n: "Ember",                    t: energy, l: en, u: "ember-energy.org", k: report}
+  - {n: "DiXi Group",               t: energy, l: uk, u: "dixigroup.org", k: report}
+
+  # ── Космос
+  - {n: "SpaceNews",                t: space, l: en, u: "https://spacenews.com/feed/"}
+  - {n: "NASA",                     t: space, l: en, u: "https://www.nasa.gov/feed/"}
+  - {n: "ESA",                      t: space, l: en, u: "https://www.esa.int/rssfeed/Our_Activities/Space_News"}
+  - {n: "Space.com",                t: space, l: en, u: "https://www.space.com/feeds/all"}
+  - {n: "NASASpaceflight",          t: space, l: en, u: "https://www.nasaspaceflight.com/feed/"}
+  - {n: "Payload",                  t: space, l: en, u: "payloadspace.com"}
+  - {n: "SpaceX",                   t: space, l: en, u: "q:SpaceX Starship Starlink launch"}
+  - {n: "Космос України",           t: space, l: uk, u: "q:космічне агентство України супутник"}
+
+  # ── Геополітика та безпека
+  - {n: "Українська правда",        t: geopol, l: uk, u: "https://www.pravda.com.ua/rss/"}
+  - {n: "BBC World",                t: geopol, l: en, u: "https://feeds.bbci.co.uk/news/world/rss.xml", d: "bbc.com"}
+  - {n: "Reuters",                  t: geopol, l: en, u: "reuters.com"}
+  - {n: "Foreign Affairs",          t: geopol, l: en, u: "foreignaffairs.com"}
+  - {n: "War on the Rocks",         t: geopol, l: en, u: "https://warontherocks.com/feed/"}
+  - {n: "ООН",                      t: geopol, l: en, u: "news.un.org"}
+  - {n: "Генштаб ЗСУ",              t: geopol, l: uk, u: "q:Генштаб ЗСУ зведення"}
+  - {n: "Офіс Президента",          t: geopol, l: uk, u: "president.gov.ua"}
+  - {n: "МЗС України",              t: geopol, l: uk, u: "mfa.gov.ua"}
+  - {n: "ISW",                      t: geopol, l: en, u: "understandingwar.org", k: report}
+  - {n: "RUSI",                     t: geopol, l: en, u: "rusi.org", k: report}
+  - {n: "CSIS",                     t: geopol, l: en, u: "csis.org", k: report}
+  - {n: "Atlantic Council",         t: geopol, l: en, u: "https://www.atlanticcouncil.org/feed/", k: report}
+  - {n: "Carnegie",                 t: geopol, l: en, u: "carnegieendowment.org", k: report}
+  - {n: "Chatham House",            t: geopol, l: en, u: "chathamhouse.org", k: report}
+  - {n: "ECFR",                     t: geopol, l: en, u: "ecfr.eu", k: report}
+  - {n: "RAND",                     t: geopol, l: en, u: "rand.org", k: report}
+  - {n: "IISS",                     t: geopol, l: en, u: "iiss.org", k: report}
+  - {n: "Kiel Institute",           t: geopol, l: en, u: "ifw-kiel.de", k: report}
+
+  # ── Технології та ШІ
+  - {n: "Ars Technica",             t: tech_ai, l: en, u: "https://feeds.arstechnica.com/arstechnica/index", d: "arstechnica.com"}
+  - {n: "TechCrunch",               t: tech_ai, l: en, u: "https://techcrunch.com/feed/"}
+  - {n: "MIT Technology Review",    t: tech_ai, l: en, u: "https://www.technologyreview.com/feed/"}
+  - {n: "The Verge",                t: tech_ai, l: en, u: "https://www.theverge.com/rss/index.xml"}
+  - {n: "Wired",                    t: tech_ai, l: en, u: "https://www.wired.com/feed/rss"}
+  - {n: "IEEE Spectrum",            t: tech_ai, l: en, u: "https://spectrum.ieee.org/feeds/feed.rss"}
+  - {n: "Anthropic",                t: tech_ai, l: en, u: "anthropic.com"}
+  - {n: "OpenAI",                   t: tech_ai, l: en, u: "openai.com"}
+  - {n: "Google DeepMind",          t: tech_ai, l: en, u: "deepmind.google"}
+  - {n: "Напівпровідники",          t: tech_ai, l: en, u: "q:semiconductor export controls chips"}
+  - {n: "Мінцифри",                 t: tech_ai, l: uk, u: "thedigital.gov.ua"}
+  - {n: "AIN.ua",                   t: tech_ai, l: uk, u: "https://ain.ua/feed/"}
+  - {n: "dev.ua",                   t: tech_ai, l: uk, u: "dev.ua"}
+  - {n: "Stanford HAI",             t: tech_ai, l: en, u: "hai.stanford.edu", k: report}
+
+  # ── Фінансові ринки
+  - {n: "Financial Times",          t: markets, l: en, u: "ft.com"}
+  - {n: "Bloomberg",                t: markets, l: en, u: "bloomberg.com"}
+  - {n: "WSJ Markets",              t: markets, l: en, u: "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain", d: "wsj.com"}
+  - {n: "BIS: пресрелізи",          t: markets, l: en, u: "https://www.bis.org/doclist/all_pressrels.rss"}
+  - {n: "BIS: виступи",             t: markets, l: en, u: "https://www.bis.org/doclist/cbspeeches.rss"}
+  - {n: "Суверенні рейтинги",       t: markets, l: en, u: "q:sovereign credit rating Moody's Fitch S&P"}
+  - {n: "Сировинні ринки",          t: markets, l: en, u: "q:Brent crude gold price markets"}
+  - {n: "МВФ",                      t: markets, l: en, u: "imf.org", k: report}
+  - {n: "Світовий банк",            t: markets, l: en, u: "worldbank.org", k: report}
+  - {n: "ОЕСР",                     t: markets, l: en, u: "oecd.org", k: report}
+  - {n: "FSB",                      t: markets, l: en, u: "fsb.org", k: report}
+
+  # ── Санкції
+  - {n: "OFAC",                     t: sanctions, l: en, u: "q:OFAC sanctions Russia"}
+  - {n: "Санкції ЄС",               t: sanctions, l: en, u: "q:EU sanctions package Russia"}
+  - {n: "OFSI",                     t: sanctions, l: en, u: "q:UK sanctions Russia OFSI"}
+  - {n: "Заморожені активи РФ",     t: sanctions, l: en, u: "q:Russian frozen assets reparations loan"}
+  - {n: "Обхід санкцій",            t: sanctions, l: en, u: "q:sanctions evasion shadow fleet"}
+  - {n: "НАЗК: санкції",            t: sanctions, l: uk, u: "sanctions.nazk.gov.ua"}
+  - {n: "РНБО",                     t: sanctions, l: uk, u: "rnbo.gov.ua"}
+  - {n: "FATF",                     t: sanctions, l: en, u: "fatf-gafi.org"}
+
+  # ── Платежі та фінрегулювання
+  - {n: "НБУ",                      t: payments, l: uk, u: "bank.gov.ua"}
+  - {n: "Комітет ВРУ з фінансів",   t: payments, l: uk, u: "q:Комітет з питань фінансів податкової та митної політики"}
+  - {n: "Платіжний ринок України",  t: payments, l: uk, u: "q:платіжні послуги НБУ банки картки"}
+  - {n: "НАБУ (асоціація)",         t: payments, l: uk, u: "nabu.ua"}
+  - {n: "ЄМА",                      t: payments, l: uk, u: "ema.com.ua"}
+  - {n: "PaySpace Magazine",        t: payments, l: uk, u: "psm7.com"}
+  - {n: "Finance.ua",               t: payments, l: uk, u: "news.finance.ua"}
+  - {n: "EBA",                      t: payments, l: en, u: "eba.europa.eu"}
+  - {n: "EPC",                      t: payments, l: en, u: "europeanpaymentscouncil.eu"}
+  - {n: "Єврокомісія: фінанси",     t: payments, l: en, u: "finance.ec.europa.eu"}
+  - {n: "AMLA",                     t: payments, l: en, u: "amla.europa.eu"}
+  - {n: "ESMA",                     t: payments, l: en, u: "esma.europa.eu"}
+  - {n: "BIS CPMI",                 t: payments, l: en, u: "q:BIS CPMI payments"}
+  - {n: "Цифрове євро",             t: payments, l: en, u: "q:digital euro ECB"}
+  - {n: "PSD3 / PSR",               t: payments, l: en, u: "q:PSD3 PSR"}
+  - {n: "Миттєві платежі",          t: payments, l: en, u: "q:instant payments SEPA"}
+  - {n: "Інтерчейндж",              t: payments, l: en, u: "q:interchange fees Visa Mastercard regulation"}
+  - {n: "CBDC",                     t: payments, l: en, u: "q:CBDC central bank digital currency"}
+  - {n: "Finextra",                 t: payments, l: en, u: "https://www.finextra.com/rss/headlines.aspx"}
+  - {n: "The Paypers",              t: payments, l: en, u: "thepaypers.com"}
+  - {n: "PYMNTS",                   t: payments, l: en, u: "https://www.pymnts.com/feed/"}
+  - {n: "Payments Dive",            t: payments, l: en, u: "paymentsdive.com"}
+  - {n: "Central Banking",          t: payments, l: en, u: "centralbanking.com"}
+  - {n: "Swift",                    t: payments, l: en, u: "swift.com"}
+
+  # ── Шахрайство та кібербезпека
+  - {n: "Krebs on Security",        t: fraud, l: en, u: "https://krebsonsecurity.com/feed/"}
+  - {n: "BleepingComputer",         t: fraud, l: en, u: "https://www.bleepingcomputer.com/feed/"}
+  - {n: "The Record",               t: fraud, l: en, u: "https://therecord.media/feed"}
+  - {n: "Dark Reading",             t: fraud, l: en, u: "https://www.darkreading.com/rss.xml"}
+  - {n: "SecurityWeek",             t: fraud, l: en, u: "https://www.securityweek.com/feed/"}
+  - {n: "Europol",                  t: fraud, l: en, u: "europol.europa.eu"}
+  - {n: "ENISA",                    t: fraud, l: en, u: "enisa.europa.eu"}
+  - {n: "CISA",                     t: fraud, l: en, u: "cisa.gov"}
+  - {n: "UK Finance",               t: fraud, l: en, u: "ukfinance.org.uk"}
+  - {n: "APP-шахрайство",           t: fraud, l: en, u: "q:APP fraud reimbursement banks"}
+  - {n: "Платіжне шахрайство (світ)", t: fraud, l: en, u: "q:payment fraud scam report banks"}
+  - {n: "Кіберполіція",             t: fraud, l: uk, u: "cyberpolice.gov.ua"}
+  - {n: "CERT-UA",                  t: fraud, l: uk, u: "cert.gov.ua"}
+  - {n: "Держспецзв'язку",          t: fraud, l: uk, u: "cip.gov.ua"}
+  - {n: "Платіжне шахрайство (Україна)", t: fraud, l: uk, u: "q:шахрайство банківські картки шахраї"}
+
+  # ── Open banking
+  - {n: "Berlin Group",             t: openbanking, l: en, u: "berlin-group.org"}
+  - {n: "Open Banking Ltd",         t: openbanking, l: en, u: "openbanking.org.uk"}
+  - {n: "Open Banking Expo",        t: openbanking, l: en, u: "openbankingexpo.com"}
+  - {n: "Konsentus",                t: openbanking, l: en, u: "konsentus.com"}
+  - {n: "Open banking (світ)",      t: openbanking, l: en, u: "q:open banking"}
+  - {n: "Open finance",             t: openbanking, l: en, u: "q:open finance regulation"}
+  - {n: "FiDA",                     t: openbanking, l: en, u: "q:FiDA financial data access"}
+  - {n: "CFPB 1033",                t: openbanking, l: en, u: "q:CFPB 1033 open banking rule"}
+  - {n: "EPC SPAA",                 t: openbanking, l: en, u: "q:EPC SPAA scheme"}
+  - {n: "Відкритий банкінг (Україна)", t: openbanking, l: uk, u: "q:відкритий банкінг"}
