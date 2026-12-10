@@ -14,6 +14,10 @@ import os
 import re
 import sys
 import threading
+import zipfile
+import io
+import csv
+import xml.etree.ElementTree as ET
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -287,7 +291,10 @@ def classify(fresh, topics, acts):
           "важливо; лише те, що випливає із заголовка й опису), pay (true, якщо прямо стосується платіжного ринку "
           "чи фінрегулювання України), eu (true, якщо стосується зобов'язань України з імплементації права ЄС), "
           "reg (масив id актів, яких новина стосується, або []), stage (true, якщо новина повідомляє про зміну "
-          "стадії акта з reg: ухвалення, голосування, публікацію, набуття чинності, новий проєкт).\n"
+          "стадії акта з reg: ухвалення, голосування, публікацію, набуття чинності, новий проєкт), "
+          "fig (якщо в заголовку чи описі є конкретний статистичний показник платіжного ринку, схеми чи шахрайства — "
+          "один рядок українською до 160 знаків у вигляді «хто або що: значення, період», наприклад "
+          "«BLIK: 30 млн транзакцій на 5,04 млрд злотих, 28.11–01.12.2026»; інакше порожній рядок; цифр не вигадуй).\n"
           "Відповідай лише JSON-масивом, без пояснень.")
     aid = {a["id"] for a in acts}
 
@@ -333,7 +340,7 @@ def classify(fresh, topics, acts):
                         "sum": str(r.get("sum") or "")[:400],
                         "pay": bool(r.get("pay")), "eu": bool(r.get("eu")),
                         "reg": [x for x in (r.get("reg") or []) if x in aid][:4] if isinstance(r.get("reg"), list) else [],
-                        "stage": bool(r.get("stage"))})
+                        "stage": bool(r.get("stage")), "fig": str(r.get("fig") or "")[:200]})
     if failed:
         log(f"  класифікація: не розібрано {len(failed)} новин, повторимо наступного запуску")
     FAILED.extend(failed)
@@ -393,7 +400,8 @@ def archive_add(new):
         by_month.setdefault(it["t"][:7], []).append(it)
     for month, rows in by_month.items():
         path = DATA / "archive" / f"{month}.json"
-        save(path, load(path, []) + rows)
+        ids = {r["id"] for r in rows}
+        save(path, [r for r in load(path, []) if r["id"] not in ids] + rows)
     months = sorted(p.stem for p in (DATA / "archive").glob("20*.json")) if (DATA / "archive").exists() else []
     save(DATA / "archive" / "index.json", months)
 
@@ -414,18 +422,24 @@ def recent_archive(days):
 
 def weekly(state, topics):
     week = NOW.strftime("%G-W%V")
-    if state.get("week") == week:
+    sig = ",".join(sorted(t["id"] for t in topics))
+    changed = load(DATA / "weekly.json", {}).get("topics") != sig     # теми змінилися: старий огляд уже не про те
+    if state.get("week") == week and not changed:
         return
-    rows = recent_archive(7)
-    first = state.get("week") is None and len(rows) >= 150      # перший огляд — щойно набереться матеріал
-    if not rows or not (first or NOW.weekday() in (0, 1)):       # далі — щопонеділка (вівторок як запасний день)
+    tids = {t["id"] for t in topics}
+    rows = [r for r in recent_archive(7) if r.get("topic") in tids]
+    first = (state.get("week") is None or changed) and len(rows) >= 40   # перший огляд — щойно набереться матеріал
+    if not rows or not (first or NOW.weekday() in (0, 1)):               # далі — щопонеділка (вівторок як запасний день)
+        if changed and (DATA / "weekly.json").exists():
+            save(DATA / "weekly.json", {"week": week, "generated": iso(NOW), "topics": "", "reports": [],
+                                        "digest": "Теми дашборда оновлено. Новий дайджест з'явиться, щойно набереться матеріал."})
         return
     names = {t["id"]: t["name"] for t in topics}
     reports = sorted((r for r in rows if r.get("rep")), key=lambda r: (-r["score"], r["t"]))[:60]
     pro_ids = {t["id"] for t in topics if t.get("pro")}
     pro = sorted((r for r in rows if r["topic"] in pro_ids and r["score"] >= 3),
                  key=lambda r: (-r["score"], r["t"]))[:45]
-    out = {"week": week, "generated": iso(NOW), "reports": [], "digest": ""}
+    out = {"week": week, "generated": iso(NOW), "topics": sig, "reports": [], "digest": ""}
     if HAS_LLM and reports:
         text = llm(MODEL_SMART,
                    "Ти готуєш щотижневий огляд свіжих аналітичних матеріалів. Із поданого списку вибери до 12 "
@@ -434,7 +448,9 @@ def weekly(state, topics):
                    "матеріал і чим корисний; лише те, що випливає з назви й опису).",
                    "\n".join(f"{n}. [{r['src']}] {r['en']} — {r.get('sum', '')}" for n, r in enumerate(reports)), 3000)
         try:
-            for r in extract_json(text or "", "["):
+            for r in extract_objects(text or ""):
+                if not str(r.get("i", "")).isdigit() or int(r["i"]) >= len(reports):
+                    continue
                 src = reports[int(r["i"])]
                 out["reports"].append({"title": src["uk"], "src": src["src"], "url": src["url"], "t": src["t"],
                                        "topic": src["topic"], "sum": str(r.get("sum", ""))[:500]})
@@ -565,7 +581,8 @@ def update_markets():
 
 def regulatory():
     conf = cfg("regulatory.yaml")
-    rows = sorted(recent_archive(30), key=lambda r: r["t"], reverse=True)
+    tids = {t["id"] for t in cfg("topics.yaml")["topics"]}
+    rows = sorted((r for r in recent_archive(30) if r.get("topic") in tids), key=lambda r: r["t"], reverse=True)
     acts, cal = [], []
     for a in conf.get("acts") or []:
         news = [r for r in rows if a["id"] in (r.get("reg") or [])]
@@ -579,6 +596,209 @@ def regulatory():
             cal.append({"date": str(c["date"]), "title": str(c.get("title", "")), "act": c.get("act", "")})
     cal = sorted((c for c in cal if c["date"] >= (NOW - dt.timedelta(days=1)).strftime("%Y-%m-%d")), key=lambda c: c["date"])
     save(DATA / "regulatory.json", {"updated": iso(NOW), "acts": acts, "calendar": cal})
+
+
+# ─────────────────────────── статистика ───────────────────────────
+
+XNS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+      "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+def read_xlsx(data):
+    """Мінімальний читач xlsx: {назва аркуша: [[значення клітинок]]}. Числа — float, решта — рядки."""
+    z = zipfile.ZipFile(io.BytesIO(data))
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", XNS):
+            shared.append("".join(t.text or "" for t in si.iter("{%s}t" % XNS["m"])))
+    rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+    out = {}
+    for sh in ET.fromstring(z.read("xl/workbook.xml")).find("m:sheets", XNS):
+        target = rels[sh.get("{%s}id" % XNS["r"])].lstrip("/")
+        path = target if target.startswith("xl/") else "xl/" + target
+        rows = []
+        for row in ET.fromstring(z.read(path)).iter("{%s}row" % XNS["m"]):
+            cells = []
+            for c in row.findall("m:c", XNS):
+                col = 0
+                for ch in re.match(r"[A-Z]+", c.get("r")).group():
+                    col = col * 26 + ord(ch) - 64
+                v, t = c.find("m:v", XNS), c.get("t")
+                if t == "inlineStr":
+                    val = "".join(x.text or "" for x in c.iter("{%s}t" % XNS["m"]))
+                elif v is None or v.text is None:
+                    val = None
+                elif t == "s":
+                    val = shared[int(v.text)]
+                elif t in ("str", "b", "e"):
+                    val = v.text
+                else:
+                    try: val = float(v.text)
+                    except ValueError: val = v.text
+                while len(cells) < col - 1: cells.append(None)
+                cells.append(val)
+            rows.append(cells)
+        out[sh.get("name")] = rows
+    return out
+
+
+UA_MONTHS = {m: n for n, m in enumerate(
+    "січень лютий березень квітень травень червень липень серпень вересень жовтень листопад грудень".split(), 1)}
+
+
+def ua_period(label):
+    """«Вересень 2026» → «2026-09»."""
+    m = re.match(r"\s*([А-Яа-яіїєґІЇЄҐ]+)\s+(\d{4})", str(label or ""))
+    return f"{m.group(2)}-{UA_MONTHS[m.group(1).lower()]:02d}" if m and m.group(1).lower() in UA_MONTHS else None
+
+
+def nbu_cards():
+    """Місячні таблиці НБУ про платіжні картки (файли Excel на сторінці оверсайту)."""
+    out, base = {}, "https://bank.gov.ua/ua/file/download?file=PC_table_%d.xlsx"
+    src = {"src": "НБУ", "url": "https://bank.gov.ua/ua/payments/oversite", "freq": "щомісяця", "group": "Україна"}
+    t2 = read_xlsx(requests.get(base % 2, headers=UA, timeout=60).content)
+    gen = [(ua_period(r[0]), r) for r in t2["Загальні дані"] if r and ua_period(r[0]) and len(r) >= 7]
+    out["ua_noncash_sum"] = {**src, "name": "Безготівкові операції з картками, сума", "unit": "млрд грн",
+                             "series": [[p, round(r[1] / 1000, 1)] for p, r in gen if isinstance(r[1], float)]}
+    out["ua_noncash_cnt"] = {**src, "name": "Безготівкові операції з картками, кількість", "unit": "млн операцій",
+                             "series": [[p, round(r[4], 1)] for p, r in gen if isinstance(r[4], float)]}
+    d = t2["Розподіл безготівкових операцій"]
+    periods = [(i, ua_period(c)) for i, c in enumerate(d[1]) if ua_period(c)]
+    find = lambda text: next(r for r in d[2:] if any(isinstance(c, str) and text in c for c in r[:3]))
+    total, p2p = find("Всього, із них"), find("перекази з картки на картку")      # перший збіг — сума, резиденти в Україні
+    ok = [(i, per) for i, per in periods if i < len(total) and i < len(p2p)
+          and isinstance(total[i], float) and isinstance(p2p[i], float) and total[i]]
+    out["ua_p2p_share"] = {**src, "name": "Перекази з картки на картку, частка в безготівкових операціях", "unit": "%",
+                           "note": "картки резидентів, операції в Україні, за сумою",
+                           "series": [[per, round(p2p[i] / total[i] * 100, 1)] for i, per in ok]}
+    out["ua_p2p_sum"] = {**src, "name": "Перекази з картки на картку, сума", "unit": "млрд грн",
+                         "series": [[per, round(p2p[i] / 1000, 1)] for i, per in ok]}
+    t1 = read_xlsx(requests.get(base % 1, headers=UA, timeout=60).content)["Загальні дані"]
+    rows = [r for r in t1 if r and isinstance(r[0], float) and len(r) > 11]
+    day = lambda serial: (dt.date(1899, 12, 30) + dt.timedelta(days=int(serial))).strftime("%Y-%m")
+    out["ua_cards"] = {**src, "name": "Платіжні картки в обігу", "unit": "млн шт.", "note": "на початок місяця",
+                       "series": [[day(r[0]), round(r[5] / 1000, 1)] for r in rows if isinstance(r[5], float)]}
+    out["ua_terminals"] = {**src, "name": "Платіжні термінали", "unit": "тис. шт.", "note": "на початок місяця",
+                           "series": [[day(r[0]), round(r[11] / 1000, 1)] for r in rows if isinstance(r[11], float)]}
+    return out
+
+
+def nbu_cash(old):
+    series = {p: v for p, v in (old or {}).get("series", [])}
+    for k in range(14):                       # останні 14 місяців; старі значення беремо зі збереженого ряду
+        d = (NOW.replace(day=15) - dt.timedelta(days=30 * k))
+        per = d.strftime("%Y-%m")
+        if per in series and k > 2:
+            continue
+        r = requests.get("https://bank.gov.ua/NBUStatService/v1/statdirectory/monetary",
+                         params={"json": "", "date": d.strftime("%Y%m")}, headers=UA, timeout=40).json()
+        m0 = next((x["value"] for x in r if x.get("id_api") == "M0"), None)
+        if m0:
+            series[per] = round(m0 / 1000, 1)
+    return {"ua_m0": {"group": "Україна", "name": "Готівка в обігу (M0)", "unit": "млрд грн", "src": "НБУ",
+                      "url": "https://bank.gov.ua/ua/statistic/sector-financial", "freq": "щомісяця",
+                      "note": "на початок місяця", "series": sorted(series.items())[-48:]}}
+
+
+def ecb_series(key):
+    for attempt in range(2):                  # API ЄЦБ відповідає повільно й інколи повертає помилку 500
+        try:
+            r = requests.get(f"https://data-api.ecb.europa.eu/service/data/{key}",
+                             params={"format": "csvdata", "lastNObservations": "10"}, headers=UA, timeout=130)
+            r.raise_for_status()
+            return {row["TIME_PERIOD"]: float(row["OBS_VALUE"]) for row in csv.DictReader(io.StringIO(r.text))
+                    if row.get("OBS_VALUE")}
+        except Exception:
+            if attempt:
+                raise
+            time.sleep(5)
+
+
+def ecb_payments():
+    keys = {"inst": "PCT/H.U2.W0.1.2000.R.CTS_SEPAI._X._Z.N.PN", "sct": "PCT/H.U2.W0.1.2000.R.CTS_SEPA._X._Z.N.PN",
+            "sh_cp": "PAY/H.U2.W0.CP0.1._Z.N.PN_R_TT", "sh_ct": "PAY/H.U2.W0.CT0.1._Z.N.PN_R_TT",
+            "sh_dd": "PAY/H.U2.W0.DD.2._Z.N.PN_R_TT", "fr_ct": "PAY/H.U2.W0.CT0.1.F.N.EUR", "fr_cp": "PAY/H.U2.W0.CP0.1.F.N.EUR",
+            "v_ct": "PAY/H.U2.W0.CT0.1._Z.N.EUR", "v_cp": "PAY/H.U2.W0.CP0.1._Z.N.EUR"}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        got = dict(zip(keys, pool.map(lambda k: _safe(ecb_series, k), keys.values())))
+    src = {"group": "Єврозона", "src": "ЄЦБ", "url": "https://data.ecb.europa.eu/data/datasets/PAY", "freq": "раз на півроку"}
+    per = lambda p: p.replace("-S", "-H")
+    out = {}
+    if got["inst"] and got["sct"]:
+        out["eu_inst_share"] = {**src, "name": "Частка миттєвих переказів (SCT Inst)", "unit": "%",
+                                "note": "серед SEPA-переказів, ініційованих дистанційно, за кількістю",
+                                "series": [[per(p), round(v / (v + got["sct"][p]) * 100, 1)] for p, v in sorted(got["inst"].items()) if p in got["sct"]]}
+    for k, name in (("sh_cp", "Картки: частка в безготівкових платежах"), ("sh_ct", "Кредитові перекази: частка в безготівкових платежах"),
+                    ("sh_dd", "Прямі дебети: частка в безготівкових платежах")):
+        if got[k]:
+            out["eu_" + k] = {**src, "name": name, "unit": "%", "note": "за кількістю операцій",
+                              "series": [[per(p), round(v, 1)] for p, v in sorted(got[k].items())]}
+    for k, v, name in (("fr_ct", "v_ct", "Шахрайство з кредитовими переказами"), ("fr_cp", "v_cp", "Шахрайство з картками")):
+        if got[k]:
+            out["eu_" + k] = {**src, "name": name + ", сума", "unit": "млн євро",
+                              "series": [[per(p), round(x)] for p, x in sorted(got[k].items())]}
+            if got[v]:
+                out["eu_" + k + "_rate"] = {**src, "name": name + ", частка в обороті", "unit": "%", "digits": 4,
+                                            "series": [[per(p), round(x / got[v][p] * 100, 4)] for p, x in sorted(got[k].items()) if got[v].get(p)]}
+    return out
+
+
+def _safe(fn, *a):
+    try:
+        return fn(*a)
+    except Exception as ex:
+        log(f"  статистика: {a[0] if a else fn.__name__}: {type(ex).__name__}: {str(ex)[:100]}")
+        return None
+
+
+def pix(old_cnt, old_val):
+    cnt = {p: v for p, v in (old_cnt or {}).get("series", [])}
+    val = {p: v for p, v in (old_val or {}).get("series", [])}
+    back = 2 if len(cnt) >= 6 else 12          # сервіс віддає всі місяці, починаючи із заданого
+    start = NOW.replace(day=15) - dt.timedelta(days=30 * back)
+    rows = requests.get("https://olinda.bcb.gov.br/olinda/servico/Pix_DadosAbertos/versao/v1/odata/"
+                        "EstatisticasTransacoesPix(Database=@Database)",
+                        params={"@Database": f"'{start.strftime('%Y%m')}'", "$format": "json",
+                                "$select": "AnoMes,VALOR,QUANTIDADE"}, headers=UA, timeout=300).json().get("value", [])
+    q, v = {}, {}
+    for x in rows:
+        per = f"{str(x['AnoMes'])[:4]}-{str(x['AnoMes'])[4:]}"
+        q[per] = q.get(per, 0) + x["QUANTIDADE"]
+        v[per] = v.get(per, 0) + x["VALOR"]
+    cnt.update({per: round(n / 1e9, 2) for per, n in q.items()})
+    val.update({per: round(n / 1e12, 2) for per, n in v.items()})
+    src = {"group": "Схеми", "src": "Центробанк Бразилії", "url": "https://dadosabertos.bcb.gov.br/dataset/pix", "freq": "щомісяця"}
+    return {"pix_cnt": {**src, "name": "Pix: кількість операцій", "unit": "млрд", "series": sorted(cnt.items())[-36:]},
+            "pix_val": {**src, "name": "Pix: сума операцій", "unit": "трлн реалів", "series": sorted(val.items())[-36:]}}
+
+
+def update_stats(state, items):
+    """Показники з відкритих даних (раз на добу), цифри з новин (щоразу), ручні показники й довідник із config/stats.yaml."""
+    store = load(DATA / "stats.json", {})
+    ind = store.get("indicators", {})
+    last = state.get("last_stats")
+    if not last or (NOW - parse_iso(last)).total_seconds() / 3600 >= 20:
+        for part in (_safe(nbu_cards), _safe(nbu_cash, ind.get("ua_m0")), _safe(ecb_payments),
+                     _safe(pix, ind.get("pix_cnt"), ind.get("pix_val"))):
+            for k, v in (part or {}).items():
+                if v.get("series"):
+                    merged = {p_: x for p_, x in (ind.get(k) or {}).get("series", [])}
+                    merged.update({p_: x for p_, x in v["series"]})
+                    v["series"] = [list(x) for x in sorted(merged.items())][-60:]
+                    ind[k] = v                          # збій джерела — лишаємо попередній ряд
+        state["last_stats"] = iso(NOW)
+        log(f"статистика: показників — {len(ind)}")
+    figs = {f["id"]: f for f in store.get("figures", [])}
+    for i in items:
+        if i.get("fig"):
+            figs[i["id"]] = {"id": i["id"], "t": i["t"], "text": i["fig"], "src": i["src"], "url": i["url"], "topic": i["topic"]}
+    conf = cfg("stats.yaml") if (CFG / "stats.yaml").exists() else {}
+    if (CFG / "stats_manual.yaml").exists():          # щомісячне оновлення ручних показників окремим файлом
+        conf["manual"] = cfg("stats_manual.yaml").get("manual") or conf.get("manual")
+    order = ["ua_p2p_share", "ua_p2p_sum", "ua_noncash_sum", "ua_noncash_cnt", "ua_cards", "ua_terminals", "ua_m0",
+             "eu_inst_share", "eu_sh_cp", "eu_sh_ct", "eu_sh_dd", "eu_fr_ct", "eu_fr_ct_rate", "eu_fr_cp", "eu_fr_cp_rate",
+             "pix_cnt", "pix_val"]
+    save(DATA / "stats.json", {"updated": iso(NOW), "order": [k for k in order if k in ind], "indicators": ind,
+                               "figures": sorted(figs.values(), key=lambda f: f["t"], reverse=True)[:300],
+                               "manual": conf.get("manual") or [], "directory": conf.get("directory") or []})
 
 
 # ─────────────────────────── головний цикл ───────────────────────────
@@ -627,6 +847,15 @@ def main():
                           "title": e["title"], "desc": e.get("desc", ""), "hint": src["t"],
                           **({"rep": 1} if src.get("k") == "report" else {})})
     ok = sum(1 for r in results if r[2] is None)
+    if HAS_LLM:          # новини, що раніше потрапили у стрічку без обробки моделлю, повертаємо на обробку
+        raw = [i for i in items if not i.get("sum") and not i.get("ev")][:80]
+        if raw:
+            ids = {i["id"] for i in raw}
+            items = [i for i in items if i["id"] not in ids]
+            fresh += [{"id": i["id"], "t": i["t"], "src": i["src"], "url": i["url"], "lang": i.get("lang", "en"),
+                       "title": i["title"], "desc": "", "hint": i["topic"], **({"rep": 1} if i.get("rep") else {})}
+                      for i in raw]
+            log(f"повторна обробка необроблених новин: {len(raw)}")
     fresh.sort(key=lambda i: i["t"], reverse=True)
     log(f"джерела відповіли: {ok}/{len(results)}; нових заголовків: {len(fresh)} (стеля на запуск: {MAX_NEW})")
     fresh = fresh[:MAX_NEW if items else MAX_NEW * 3]      # перший запуск наповнює стрічку щедріше
@@ -642,8 +871,9 @@ def main():
             continue
         items.append(it)
         new.append(it)
-        stats[it["src"]]["cnt"] += 1
-        stats[it["src"]]["hi"] += it["score"] >= 4
+        if it["src"] in stats:
+            stats[it["src"]]["cnt"] += 1
+            stats[it["src"]]["hi"] += it["score"] >= 4
     items.sort(key=lambda i: i["t"], reverse=True)
     items = items[:3000]
     log(f"додано у стрічку: {len(new)}; усього у стрічці: {len(items)}")
@@ -654,7 +884,8 @@ def main():
     archive_add(new)
 
     for step in (update_markets if not demo else lambda: None,
-                 lambda: assess(items, topics, state), lambda: weekly(state, topics), regulatory):
+                 lambda: assess(items, topics, state), lambda: weekly(state, topics), regulatory,
+                 (lambda: update_stats(state, items)) if not demo else lambda: None):
         try:
             step()
         except Exception as ex:
