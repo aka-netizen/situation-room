@@ -115,14 +115,14 @@ function itemHtml(i){
   return `<article class="it s${i.score}"><div class="sc" title="важливість">${i.score}</div><div>
   <a class="ti" href="${url(i.url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>
   ${i.sum?`<p class="sm">${esc(i.sum)}</p>`:""}${i.fig?`<p class="sm" style="color:var(--warn)">${esc(i.fig)}</p>`:""}
-  <div class="mt"><span>${esc(i.src)}</span><span>${ago(i.t)}</span>${i.dup?`<span>ще джерел: ${i.dup}</span>`:""}
+  <div class="mt"><span>${esc(i.pub||i.src)}</span><span>${ago(i.t)}</span>${i.dup?`<span>ще джерел: ${i.dup}</span>`:""}
   <span class="tag">${esc(tname(i.topic))}</span>${i.pay?'<span class="tag p">платіжний ринок</span>':""}${i.eu?'<span class="tag e">євроінтеграція</span>':""}${i.stage?'<span class="tag a">зміна стадії</span>':""}${i.fig?'<span class="tag f">статистика</span>':""}
   <button data-draft="${esc(i.id)}">в чернетку</button></div></div></article>`;
 }
 function draft(id){
   const i=S.items.find(x=>x.id===id)||(S.arch||[]).find(x=>x.id===id);if(!i)return;
   const a=S.assess[i.topic];
-  copy(`${i.uk||i.title}\n\n${i.sum||""}\n\nДжерело: ${i.src}, ${i.url}\nТема: ${tname(i.topic)}. Важливість: ${i.score}/5.`+(a&&a.payments?`\n\nКонтекст для платіжного ринку України: ${a.payments}`:"")+`\n\nМоя позиція: `);
+  copy(`${i.uk||i.title}\n\n${i.sum||""}\n\nДжерело: ${i.pub||i.src}, ${i.url}\nТема: ${tname(i.topic)}. Важливість: ${i.score}/5.`+(a&&a.payments?`\n\nКонтекст для платіжного ринку України: ${a.payments}`:"")+`\n\nМоя позиція: `);
 }
 function renderFeed(){
   const cnt={};S.items.forEach(i=>{if(i.score>=S.min)cnt[i.topic]=(cnt[i.topic]||0)+1});
@@ -194,8 +194,14 @@ function renderReg(){
 }
 function renderWeekly(){
   const w=S.weekly;if(!w){$("weeklyBox").innerHTML='<div class="empty">Перший огляд з\'явиться, щойно накопичаться матеріали за тиждень.</div>';return}
-  $("weeklyBox").innerHTML=`<h2>Аналітичні звіти · ${esc(w.week)}</h2>`+(w.reports.length?w.reports.map(r=>`<div class="it"><div><a class="ti" href="${url(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.sum?`<p class="sm">${esc(r.sum)}</p>`:""}<div class="mt"><span>${esc(r.src)}</span><span>${day(r.t)}</span><span class="tag">${esc(tname(r.topic))}</span></div></div></div>`).join(""):'<div class="empty">Цього тижня звітів не знайдено.</div>')
-  +`<h2>Дайджест для членів асоціації <button id="cpd" style="margin-left:8px">скопіювати</button></h2><div class="card"><pre id="dg">${esc(w.digest||"Матеріалів за тиждень недостатньо.")}</pre></div>`;
+  const link=r=>`<a href="${url(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.src)}</a>`;
+  let dg;
+  if(w.sections&&w.sections.length){
+    dg=w.sections.map(s=>`<h4 style="margin-top:14px">${esc(s.title)}</h4><ul>`+s.items.map(it=>`<li style="margin-bottom:8px">${esc(it.text)}${it.refs&&it.refs.length?` <span class="sub">(${it.refs.map(link).join(", ")})</span>`:""}</li>`).join("")+"</ul>").join("")
+      +(w.actions&&w.actions.length?`<h4 style="margin-top:14px">Що варто зробити</h4><ul>${w.actions.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:"");
+  }else dg=`<pre>${esc(w.digest||"Матеріалів за тиждень недостатньо.")}</pre>`;
+  $("weeklyBox").innerHTML=`<h2>Дайджест для членів асоціації · чернетка · ${esc(w.week)} <button id="cpd" style="margin-left:8px">скопіювати текст</button></h2><div class="card">${dg}</div><pre id="dg" style="display:none">${esc(w.digest||"")}</pre>`
+  +`<h2>Аналітичні звіти</h2>`+(w.reports&&w.reports.length?w.reports.map(r=>`<div class="it"><div><a class="ti" href="${url(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.sum?`<p class="sm">${esc(r.sum)}</p>`:""}<div class="mt"><span>${esc(r.src)}</span><span>${day(r.t)}</span><span class="tag">${esc(tname(r.topic))}</span></div></div></div>`).join(""):'<div class="empty">За цей тиждень звітів і досліджень за темами асоціації не знайдено.</div>');
 }
 function renderSources(){
   const rows=[...S.sources].sort((a,b)=>(a.ok-b.ok)||((b.hi/(b.cnt||1))-(a.hi/(a.cnt||1)))||b.cnt-a.cnt),bad=rows.filter(r=>!r.ok).length;
