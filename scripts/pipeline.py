@@ -33,7 +33,7 @@ MAX_NEW = int(os.environ.get("MAX_NEW", "120"))        # стеля нових �
 PER_SRC = int(os.environ.get("PER_SRC", "8"))          # стеля нових новин з одного джерела за запуск
 MAX_AGE_H = int(os.environ.get("MAX_AGE_H", "48"))     # новини, старші за це, не беремо
 KEEP_H = int(os.environ.get("KEEP_H", "72"))           # скільки годин новина живе у стрічці
-ASSESS_H = float(os.environ.get("ASSESS_H", "6"))      # як часто оновлювати оцінку ситуації
+ASSESS_H = float(os.environ.get("ASSESS_H", "8"))      # як часто оновлювати оцінку ситуації
 BATCH = 20
 
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -80,13 +80,19 @@ def cfg(name):
 
 # ─────────────────────────── збір новин ───────────────────────────
 
+LOCALE = {"uk": "hl=uk&gl=UA&ceid=UA:uk", "en": "hl=en-US&gl=US&ceid=US:en", "de": "hl=de&gl=DE&ceid=DE:de",
+          "fr": "hl=fr&gl=FR&ceid=FR:fr", "es": "hl=es&gl=ES&ceid=ES:es", "it": "hl=it&gl=IT&ceid=IT:it",
+          "pt": "hl=pt-PT&gl=PT&ceid=PT:pt-150", "pt-BR": "hl=pt-BR&gl=BR&ceid=BR:pt-419", "nl": "hl=nl&gl=NL&ceid=NL:nl",
+          "sv": "hl=sv&gl=SE&ceid=SE:sv", "no": "hl=no&gl=NO&ceid=NO:no", "da": "hl=da&gl=DK&ceid=DK:da",
+          "pl": "hl=pl&gl=PL&ceid=PL:pl", "el": "hl=el&gl=GR&ceid=GR:el"}
+
+
 def gnews_url(q, lang):
-    loc = "hl=uk&gl=UA&ceid=UA:uk" if lang == "uk" else "hl=en-US&gl=US&ceid=US:en"
-    return f"https://news.google.com/rss/search?q={quote_plus(q + ' when:3d')}&{loc}"
+    return f"https://news.google.com/rss/search?q={quote_plus(q + ' when:3d')}&{LOCALE.get(lang, LOCALE['en'])}"
 
 
 def bing_url(q, lang):
-    return f"https://www.bing.com/news/search?q={quote_plus(q)}&format=rss&setlang={'uk' if lang == 'uk' else 'en'}"
+    return f"https://www.bing.com/news/search?q={quote_plus(q)}&format=rss&setlang={lang.split('-')[0]}"
 
 
 def candidates(src):
@@ -193,14 +199,15 @@ def tokens(t):
 
 
 def find_dup(item, pool):
-    a = tokens(item.get("en"))
-    if len(a) < 4:
-        return None
+    """Та сама подія з іншого джерела: схожі англійські заголовки або схожий ключ події від моделі."""
+    a, ka = tokens(item.get("en")), tokens(item.get("ev"))
     for other in pool:
         if age_h(other) > 48:
             continue
-        b = tokens(other.get("en"))
-        if len(b) >= 4 and len(a & b) / len(a | b) >= 0.6:
+        b, kb = tokens(other.get("en")), tokens(other.get("ev"))
+        if len(a) >= 4 and len(b) >= 4 and len(a & b) / len(a | b) >= 0.45:
+            return other
+        if len(ka) >= 3 and len(kb) >= 3 and len(ka & kb) / len(ka | kb) >= 0.6:
             return other
     return None
 
@@ -239,8 +246,8 @@ def classify(fresh, topics, acts):
     out = []
     if not HAS_LLM:
         for it in fresh:
-            out.append({**it, "topic": it["hint"], "score": 2, "uk": it["title"], "en": it["title"],
-                        "sum": it.get("desc", "")[:220], "pay": it["hint"] in ("payments", "fraud", "openbanking"),
+            out.append({**it, "topic": it["hint"], "score": 2, "uk": it["title"], "en": it["title"], "ev": "",
+                        "sum": it.get("desc", "")[:220], "pay": False,
                         "eu": False, "reg": [], "stage": False})
         return out
     system = (
@@ -249,15 +256,16 @@ def classify(fresh, topics, acts):
         "та євроінтеграцією фінансового сектору України.\n" + GUARD + "\n\nТеми:\n"
         + "\n".join(f"- {t['id']}: {t['name']} ({t['desc']})" + (" [професійна]" if t.get("pro") else "") for t in topics)
         + "\n\nРегуляторні акти для тегу reg:\n" + "\n".join(f"- {a['id']}: {a['name']}" for a in acts)
-        + "\n\nШкала score для звичайних тем: 5 — подія, що змінює картину (несподіване рішення центробанку, "
-          "великий прорив чи удар, велика угода або пакет допомоги); 4 — важливе рішення чи дані; 3 — помітна новина; "
-          "2 — рутина; 1 — шум.\n"
-          "Шкала score для професійних тем: 5 — потребує позиції асоціації або змінює правила для українського "
-          "платіжного ринку; 4 — важливе регуляторне рішення, проєкт акта чи масштабний кейс шахрайства; "
-          "3 — корисно знати фахівцю; 2 — галузева рутина; 1 — реклама, пресрелізи продуктів.\n\n"
-          "Для кожної новини поверни об'єкт: i (номер), skip (true, якщо це не новина за жодною темою: спорт, "
-          "шоу-бізнес, реклама, побут), topic (id теми), score (1–5), uk (заголовок українською, до 140 знаків), "
-          "en (заголовок англійською, нейтральний, до 140 знаків), sum (одне речення українською: суть і чому це "
+        + "\n\nШкала score: 5 — потребує позиції асоціації або змінює правила для українського платіжного "
+          "ринку; 4 — важливе регуляторне рішення, проєкт акта, запуск чи зміна національної платіжної схеми, "
+          "масштабний кейс шахрайства або спецоперація; 3 — корисно знати фахівцю; 2 — галузева рутина; "
+          "1 — реклама, пресрелізи продуктів, дрібні події. Зарубіжний досвід оцінюй за тим, наскільки він "
+          "застосовний до України.\n\n"
+          "Для кожної новини поверни об'єкт: i (номер), skip (true, якщо новина не стосується жодної теми: "
+          "загальна політика, спорт, шоу-бізнес, побут, реклама, вакансії, профілі людей), topic (id теми), score (1–5), uk (заголовок українською, до 140 знаків), "
+          "en (заголовок англійською, нейтральний, до 140 знаків), ev (ключ події: 3–6 англійських слів у нижньому "
+          "регістрі, без дат і назв видань, однаковий для всіх новин про ту саму подію, наприклад "
+          "«eu digital euro political agreement»), sum (одне речення українською: суть і чому це "
           "важливо; лише те, що випливає із заголовка й опису), pay (true, якщо прямо стосується платіжного ринку "
           "чи фінрегулювання України), eu (true, якщо стосується зобов'язань України з імплементації права ЄС), "
           "reg (масив id актів, яких новина стосується, або []), stage (true, якщо новина повідомляє про зміну "
@@ -288,6 +296,7 @@ def classify(fresh, topics, acts):
                         "score": score,
                         "uk": str(r.get("uk") or it["title"])[:200],
                         "en": str(r.get("en") or it["title"])[:200],
+                        "ev": str(r.get("ev") or "")[:80].lower(),
                         "sum": str(r.get("sum") or "")[:400],
                         "pay": bool(r.get("pay")), "eu": bool(r.get("eu")),
                         "reg": [x for x in (r.get("reg") or []) if x in aid][:4] if isinstance(r.get("reg"), list) else [],
@@ -371,7 +380,8 @@ def weekly(state, topics):
         return
     names = {t["id"]: t["name"] for t in topics}
     reports = sorted((r for r in rows if r.get("rep")), key=lambda r: (-r["score"], r["t"]))[:60]
-    pro = sorted((r for r in rows if r["topic"] in ("payments", "fraud", "openbanking") and r["score"] >= 3),
+    pro_ids = {t["id"] for t in topics if t.get("pro")}
+    pro = sorted((r for r in rows if r["topic"] in pro_ids and r["score"] >= 3),
                  key=lambda r: (-r["score"], r["t"]))[:45]
     out = {"week": week, "generated": iso(NOW), "reports": [], "digest": ""}
     if HAS_LLM and reports:
@@ -395,8 +405,8 @@ def weekly(state, topics):
         text = llm(MODEL_SMART,
                    "Ти готуєш щотижневий дайджест для членів української асоціації учасників платіжного ринку "
                    "(банки, платіжні установи, фінтех). Стиль діловий, без оцінних прикметників і без вступних "
-                   "фраз. Структура: три розділи — «Платежі та регулювання», «Шахрайство та кібербезпека», "
-                   "«Open banking»; у кожному 3–6 пунктів: що сталося і що це означає для учасників ринку. "
+                   "фраз. Структура: розділи за темами новин (лише ті теми, де є що сказати, не більше семи); "
+                   "у кожному 2–5 пунктів: що сталося і що це означає для учасників ринку. "
                    "Наприкінці розділ «На що звернути увагу» з 2–3 пунктів. Спирайся лише на подані новини, "
                    "після кожного пункту в дужках вкажи джерело. " + GUARD + " Формат — простий текст із "
                    "заголовками розділів і пунктами через «–».",
@@ -543,7 +553,8 @@ def main():
 
     state = load(DATA / "state.json", {"seen": {}})
     seen = state.setdefault("seen", {})
-    items = [i for i in load(DATA / "items.json", {}).get("items", []) if age_h(i) <= KEEP_H]
+    items = [i for i in load(DATA / "items.json", {}).get("items", [])
+             if age_h(i) <= KEEP_H and i.get("topic") in tid]          # новини вилучених тем зі стрічки зникають
     stats = {s["n"]: s for s in load(DATA / "sources.json", {}).get("sources", [])}
     log(f"джерел: {len(sources)}; модель: {'так' if HAS_LLM else 'ні (спрощений режим)'}")
 
