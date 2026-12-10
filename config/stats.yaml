@@ -1,0 +1,53 @@
+# Статистика: показники, які не оновлюються автоматично, і довідник сторінок статистики.
+# manual — ведеться вручну (раз на місяць оновлює Claude за розкладом, ви перевіряєте й замінюєте файл).
+#   value — значення словами, period — за який період, source і url — звідки, updated — коли внесено (РРРР-ММ-ДД).
+manual:
+  - {group: "Україна", name: "Кредитові перекази фізичних осіб", value: "1,89 трлн грн", period: "I півріччя 2026", source: "НБУ (за Програмою А2А ЄМА)", url: "", updated: "2026-12-10"}
+  - {group: "Україна", name: "Миттєві перекази через СЕП", value: "", period: "", source: "НБУ", url: "https://bank.gov.ua/ua/payments/sep", updated: ""}
+  - {group: "Україна", name: "Збитки від платіжного шахрайства", value: "", period: "", source: "НБУ", url: "", updated: ""}
+  - {group: "Україна", name: "Відкритий банкінг: користувачі та рахунки з доступом", value: "звітність із січня 2027", period: "", source: "НБУ", url: "https://bank.gov.ua/ua/payments/open-banking", updated: "2026-12-10"}
+  - {group: "Схеми", name: "UPI (Індія)", value: "", period: "", source: "NPCI / RBI", url: "https://www.npci.org.in/what-we-do/upi/product-statistics", updated: ""}
+  - {group: "Схеми", name: "BLIK (Польща)", value: "", period: "", source: "BLIK / NBP", url: "https://www.blik.com/pressroom", updated: ""}
+  - {group: "Схеми", name: "Swish (Швеція)", value: "", period: "", source: "Getswish / Riksbank", url: "https://www.swish.nu/om-swish/statistik", updated: ""}
+  - {group: "Схеми", name: "Bizum (Іспанія)", value: "", period: "", source: "Bizum", url: "https://bizum.com/es/sala-de-prensa/", updated: ""}
+  - {group: "Схеми", name: "Wero (EPI)", value: "", period: "", source: "EPI", url: "https://epicompany.eu/media-insights", updated: ""}
+  - {group: "Схеми", name: "iDEAL (Нідерланди)", value: "", period: "", source: "iDEAL / Betaalvereniging", url: "https://www.betaalvereniging.nl/feiten-en-cijfers/", updated: ""}
+  - {group: "Схеми", name: "MB WAY (Португалія)", value: "", period: "", source: "SIBS", url: "https://www.mbway.pt/novidades/", updated: ""}
+  - {group: "Схеми", name: "Vipps MobilePay (Данія, Норвегія)", value: "", period: "", source: "Vipps MobilePay", url: "https://vippsmobilepay.com/news", updated: ""}
+  - {group: "Схеми", name: "TWINT (Швейцарія)", value: "", period: "", source: "TWINT", url: "https://www.twint.ch/en/about-us/media/", updated: ""}
+  - {group: "Схеми", name: "Open Banking UK: користувачі та платежі", value: "", period: "", source: "Open Banking Ltd", url: "https://www.openbanking.org.uk/api-performance/", updated: ""}
+
+# directory — сторінки статистики та відкриті дані з реєстру джерел проєкту A2A.
+directory:
+  - {site: "bancaditalia.it", type: "Центральні банки й наглядові органи", page: "https://www.bancaditalia.it/statistiche/", api: "https://www.bancaditalia.it/footer/open-data/Open_Data_BdI.rdf"}
+  - {site: "bank.gov.ua", type: "Центральні банки й наглядові органи", page: "", api: "https://bank.gov.ua/open-data/api-dev"}
+  - {site: "bankofgreece.gr", type: "Центральні банки й наглядові органи", page: "https://www.bankofgreece.gr/statistika/ekswterikos-tomeas", api: "https://opendata.bankofgreece.gr/el/home"}
+  - {site: "banque-france.fr", type: "Центральні банки й наглядові органи", page: "https://www.banque-france.fr/fr/statistiques", api: ""}
+  - {site: "bcb.gov.br", type: "Центральні банки й наглядові органи", page: "", api: "https://dadosabertos.bcb.gov.br/dataset/pix"}
+  - {site: "bde.es", type: "Центральні банки й наглядові органи", page: "https://www.bde.es/wbe/es/estadisticas/", api: ""}
+  - {site: "bpstat.bportugal.pt", type: "Центральні банки й наглядові органи", page: "https://bpstat.bportugal.pt/", api: ""}
+  - {site: "bundesbank.de", type: "Центральні банки й наглядові органи", page: "https://www.bundesbank.de/en/statistics", api: ""}
+  - {site: "dnb.nl", type: "Центральні банки й наглядові органи", page: "https://www.dnb.nl/statistieken/", api: "https://www.dnb.nl/statistieken/statistiekdata-via-api-services/"}
+  - {site: "eba.europa.eu", type: "Центральні банки й наглядові органи", page: "https://www.eba.europa.eu/risk-and-data-analysis/data/aggregate-statistical-data", api: ""}
+  - {site: "ecb.europa.eu", type: "Центральні банки й наглядові органи", page: "https://www.ecb.europa.eu/stats/html/index.en.html", api: "https://data.ecb.europa.eu/"}
+  - {site: "finanstilsynet.dk", type: "Центральні банки й наглядові органи", page: "https://www.finanstilsynet.dk/tal-og-fakta/statistik", api: ""}
+  - {site: "norges-bank.no", type: "Центральні банки й наглядові органи", page: "https://www.norges-bank.no/tema/statistikk/", api: ""}
+  - {site: "rbi.org.in", type: "Центральні банки й наглядові органи", page: "https://rbi.org.in/Scripts/Statistics.aspx", api: ""}
+  - {site: "riksbank.se", type: "Центральні банки й наглядові органи", page: "https://www.riksbank.se/sv/statistik/", api: "https://www.riksbank.se/sv/statistik/rantor-och-valutakurser/hamta-rantor-och-valutakurser-via-api/"}
+  - {site: "sepaesp.es", type: "Центральні банки й наглядові органи", page: "https://www.sepaesp.es/sepa/es/secciones/indicadores/Indicadores_de__2e5730603d0dd31.html", api: ""}
+  - {site: "snb.ch", type: "Центральні банки й наглядові органи", page: "https://www.snb.ch/en/the-snb/mandates-goals/statistics", api: ""}
+  - {site: "bis.org", type: "Міжнародні організації", page: "https://www.bis.org/statistics", api: ""}
+  - {site: "blik.com", type: "Оператори схем та інфраструктури", page: "https://www.blik.com/pressroom#raporty", api: ""}
+  - {site: "dashboard.openfinancebrasil.org.br", type: "Оператори схем та інфраструктури", page: "https://dashboard.openfinancebrasil.org.br/", api: ""}
+  - {site: "dias.com.gr", type: "Оператори схем та інфраструктури", page: "https://www.dias.com.gr/en/statistics-menu/", api: ""}
+  - {site: "kir.pl", type: "Оператори схем та інфраструктури", page: "https://www.kir.pl/nasza-oferta/instytucje-finansowe/rozliczenia/dane-i-narzedzia/statystyki-systemow", api: ""}
+  - {site: "openbanking.org.uk", type: "Оператори схем та інфраструктури", page: "https://www.openbanking.org.uk/api-performance/", api: ""}
+  - {site: "six-group.com", type: "Оператори схем та інфраструктури", page: "https://www.six-group.com/en/market-data/statistics.html", api: "https://developer.six-group.com/en/home.html"}
+  - {site: "aebanca.es", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://aebanca.es/sector-bancario/datos/el-sector-en-cifras/", api: ""}
+  - {site: "betaalvereniging.nl", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://www.betaalvereniging.nl/feiten-en-cijfers/", api: ""}
+  - {site: "einzelhandel.de", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://einzelhandel.de/presse/zahlenfaktengrafiken", api: ""}
+  - {site: "financesweden.se", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://www.financesweden.se/fakta-och-rapporter/statistik-och-rapporter/bank-och-finansstatistik/", api: ""}
+  - {site: "hba.gr", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://www.hba.gr/Statistics/List?type=Brief", api: ""}
+  - {site: "sahamati.org.in", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://sahamati.org.in/aa-ecosystem-updates/", api: ""}
+  - {site: "svenskhandel.se", type: "Галузеві асоціації, об’єднання, організації споживачів", page: "https://www.svenskhandel.se/rapporter/", api: ""}
+  - {site: "openbankingtracker.com", type: "Дослідження, аналітика, юридичні огляди", page: "https://www.openbankingtracker.com/open-banking-datasets", api: "https://github.com/not-a-bank/open-banking-tracker-data"}
