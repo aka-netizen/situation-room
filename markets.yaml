@@ -1,0 +1,13 @@
+# Ринки прогнозів. Історія ймовірностей накопичується з кожним запуском.
+min_volume: 20000        # відсікає неліквідні ринки Polymarket (обсяг у доларах)
+
+# Polymarket: q — пошуковий запит; must — хоча б одне зі слів має бути в назві ринку; max — скільки ринків показувати
+polymarket:
+  - {name: "Перемир'я",  q: "Russia Ukraine ceasefire", must: [ceasefire, peace], max: 3}
+  - {name: "ФРС",        q: "Fed decision",             must: [fed, rate], max: 3}
+  - {name: "ЄЦБ",        q: "ECB rate",                 must: [ecb], max: 2}
+  - {name: "Криптоактиви", q: "Bitcoin",                must: [bitcoin, stablecoin, crypto], max: 3}
+
+# Kalshi: series — тикер серії (видно в адресі сторінки ринку на kalshi.com)
+kalshi:
+  - {name: "ФРС", series: KXFEDDECISION, max: 4}
