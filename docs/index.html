@@ -41,7 +41,9 @@ section{display:none}section.on{display:block}
 .sm{margin:4px 0 6px;color:#b6c1cd}
 .mt{color:var(--mut);font-size:12.5px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
 .tag{border:1px solid var(--line);border-radius:4px;padding:0 6px}
-.tag.p{color:var(--acc);border-color:var(--acc)}.tag.e{color:var(--ok);border-color:var(--ok)}.tag.a{color:var(--hot);border-color:var(--hot)}
+.tag.p{color:var(--acc);border-color:var(--acc)}.tag.e{color:var(--ok);border-color:var(--ok)}.tag.a{color:var(--hot);border-color:var(--hot)}.tag.f{color:var(--warn);border-color:var(--warn)}
+.val{font-size:26px;font-weight:700;line-height:1.15;margin-top:6px}.val small{font-size:13px;font-weight:400;color:var(--mut)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--mut)}
 .mt button{font-size:12px;padding:1px 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
@@ -78,11 +80,13 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mut);text-transform:uppercase;l
     <div class="bar">
       <select id="minsc"><option value="1">усі оцінки</option><option value="2">від 2</option><option value="3" selected>від 3</option><option value="4">від 4</option><option value="5">лише 5</option></select>
       <button id="payonly">платіжний ринок України</button>
+      <button id="figonly">із цифрами</button>
       <input id="q" placeholder="пошук у стрічці" style="flex:1;min-width:140px">
     </div>
     <div id="list"></div>
   </section>
   <section id="assess"><div class="grid" id="assessGrid"></div></section>
+  <section id="stats"><div id="statsBox"></div></section>
   <section id="markets"><div id="marketsBox"></div></section>
   <section id="reg"><div id="regBox"></div></section>
   <section id="weekly"><div id="weeklyBox"></div></section>
@@ -94,8 +98,8 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mut);text-transform:uppercase;l
 </main>
 <div class="toast" id="toast">Скопійовано в буфер</div>
 <script>
-const TABS=[["feed","Стрічка"],["assess","Оцінка ситуації"],["markets","Прогнози"],["reg","Регуляторика"],["weekly","Звіти й дайджест"],["archive","Архів"],["sources","Джерела"]];
-const S={lang:"uk",topic:"all",min:3,pay:false,q:"",meta:{topics:[]},items:[],assess:{},markets:[],reg:{acts:[],calendar:[]},weekly:null,sources:[]};
+const TABS=[["feed","Стрічка"],["assess","Оцінка ситуації"],["stats","Статистика"],["markets","Прогнози"],["reg","Регуляторика"],["weekly","Звіти й дайджест"],["archive","Архів"],["sources","Джерела"]];
+const S={lang:"uk",topic:"all",min:3,pay:false,fig:false,stats:null,q:"",meta:{topics:[]},items:[],assess:{},markets:[],reg:{acts:[],calendar:[]},weekly:null,sources:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const url=u=>/^https?:\/\//i.test(u||"")?esc(u):"#";
@@ -110,9 +114,9 @@ function itemHtml(i){
   const title=S.lang==="en"?(i.en||i.title):(i.uk||i.title);
   return `<article class="it s${i.score}"><div class="sc" title="важливість">${i.score}</div><div>
   <a class="ti" href="${url(i.url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>
-  ${i.sum?`<p class="sm">${esc(i.sum)}</p>`:""}
+  ${i.sum?`<p class="sm">${esc(i.sum)}</p>`:""}${i.fig?`<p class="sm" style="color:var(--warn)">${esc(i.fig)}</p>`:""}
   <div class="mt"><span>${esc(i.src)}</span><span>${ago(i.t)}</span>${i.dup?`<span>ще джерел: ${i.dup}</span>`:""}
-  <span class="tag">${esc(tname(i.topic))}</span>${i.pay?'<span class="tag p">платіжний ринок</span>':""}${i.eu?'<span class="tag e">євроінтеграція</span>':""}${i.stage?'<span class="tag a">зміна стадії</span>':""}
+  <span class="tag">${esc(tname(i.topic))}</span>${i.pay?'<span class="tag p">платіжний ринок</span>':""}${i.eu?'<span class="tag e">євроінтеграція</span>':""}${i.stage?'<span class="tag a">зміна стадії</span>':""}${i.fig?'<span class="tag f">статистика</span>':""}
   <button data-draft="${esc(i.id)}">в чернетку</button></div></div></article>`;
 }
 function draft(id){
@@ -124,7 +128,7 @@ function renderFeed(){
   const cnt={};S.items.forEach(i=>{if(i.score>=S.min)cnt[i.topic]=(cnt[i.topic]||0)+1});
   $("chips").innerHTML=`<button data-t="all" class="${S.topic==="all"?"on":""}">Усі</button>`+S.meta.topics.map(t=>`<button data-t="${esc(t.id)}" class="${t.pro?"pro ":""}${S.topic===t.id?"on":""}">${esc(t.name)} ${cnt[t.id]||0}</button>`).join("");
   const q=S.q.toLowerCase();
-  const rows=S.items.filter(i=>i.score>=S.min&&(S.topic==="all"||i.topic===S.topic)&&(!S.pay||i.pay)&&(!q||((i.uk||"")+" "+(i.en||"")+" "+(i.sum||"")+" "+i.src).toLowerCase().includes(q)));
+  const rows=S.items.filter(i=>i.score>=S.min&&(S.topic==="all"||i.topic===S.topic)&&(!S.pay||i.pay)&&(!S.fig||i.fig)&&(!q||((i.uk||"")+" "+(i.en||"")+" "+(i.sum||"")+" "+i.src).toLowerCase().includes(q)));
   $("list").innerHTML=rows.length?rows.slice(0,300).map(itemHtml).join(""):'<div class="empty">Немає новин за цим фільтром.</div>';
 }
 function renderTicker(){
@@ -147,6 +151,30 @@ function spark(h){
   const W=300,H=56,x0=h[0][0],x1=h[h.length-1][0],ys=h.map(p=>p[1]),lo=Math.max(0,Math.min(...ys)-.03),hi=Math.min(1,Math.max(...ys)+.03);
   const pts=h.map(p=>`${((p[0]-x0)/(x1-x0||1)*W).toFixed(1)},${(H-4-(p[1]-lo)/(hi-lo||1)*(H-8)).toFixed(1)}`).join(" ");
   return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Історія ймовірності: від ${(lo*100).toFixed(0)}% до ${(hi*100).toFixed(0)}%"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><div class="sub">${day(x0*1000)} – ${day(x1*1000)} · діапазон ${(Math.min(...ys)*100).toFixed(0)}–${(Math.max(...ys)*100).toFixed(0)}%</div>`;
+}
+const num=(v,d)=>Number(v).toLocaleString("uk-UA",{maximumFractionDigits:d??(Math.abs(v)<10?2:1)});
+function sparkS(series,dg){
+  if(!series||series.length<2)return "";
+  const pts=series.slice(-36),W=300,H=50,ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys);
+  const xy=pts.map((p,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${(H-4-(p[1]-lo)/((hi-lo)||1)*(H-8)).toFixed(1)}`).join(" ");
+  return `<svg class="sp" style="height:50px" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Динаміка з ${esc(pts[0][0])} до ${esc(pts[pts.length-1][0])}: від ${num(lo,dg)} до ${num(hi,dg)}"><polyline points="${xy}" fill="none" stroke="var(--acc)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><div class="sub">${esc(pts[0][0])} – ${esc(pts[pts.length-1][0])} · мін. ${num(lo,dg)}, макс. ${num(hi,dg)}</div>`;
+}
+function renderStats(){
+  const d=S.stats;if(!d){$("statsBox").innerHTML='<div class="empty">Статистика з\'явиться після наступного оновлення.</div>';return}
+  const groups={};(d.order||[]).forEach(k=>{const v=d.indicators[k];if(v)(groups[v.group]=groups[v.group]||[]).push(v)});
+  let h=Object.entries(groups).map(([g,list])=>`<h2>${esc(g)}</h2><div class="grid">`+list.map(v=>{
+    const s=v.series,last=s[s.length-1],prev=s[s.length-2],step=v.freq==="щомісяця"?12:2,yago=s.length>step?s[s.length-1-step]:null;
+    const diff=(a,b)=>v.unit==="%"?`${a-b>=0?"+":""}${num(a-b,v.digits??1)} п.п.`:`${a-b>=0?"+":""}${num((a-b)/b*100,1)}%`;
+    return `<div class="card"><h3>${esc(v.name)}</h3><div class="val">${num(last[1],v.digits)} <small>${esc(v.unit)} · ${esc(last[0])}</small></div>
+    <div class="sub">${prev?`до попереднього періоду: ${diff(last[1],prev[1])}`:""}${yago?` · за рік: ${diff(last[1],yago[1])}`:""}</div>${sparkS(s,v.digits)}
+    <div class="sub" style="margin-top:6px">${v.note?esc(v.note)+" · ":""}<a href="${url(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.src)}</a>, ${esc(v.freq)}</div></div>`}).join("")+"</div>").join("");
+  const man=d.manual||[];
+  if(man.length)h+=`<h2>Показники, що оновлюються вручну</h2><table><tr><th>Показник</th><th>Значення</th><th>Період</th><th class="hide-m">Джерело</th><th class="hide-m">Оновлено</th></tr>`+man.map(m=>`<tr><td><b>${esc(m.name)}</b><div class="sub">${esc(m.group||"")}</div></td><td>${m.value?esc(m.value):'<span class="sub">очікує оновлення</span>'}</td><td>${esc(m.period||"")}</td><td class="hide-m">${m.url?`<a href="${url(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.source||"джерело")}</a>`:esc(m.source||"")}</td><td class="hide-m">${esc(m.updated||"")}</td></tr>`).join("")+"</table>";
+  const figs=d.figures||[];
+  h+=`<h2>Цифри з новин</h2>`+(figs.length?figs.slice(0,60).map(f=>`<div class="it"><div><a class="ti" style="font-weight:400" href="${url(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.text)}</a><div class="mt"><span>${esc(f.src)}</span><span>${day(f.t)}</span><span class="tag">${esc(tname(f.topic))}</span></div></div></div>`).join(""):'<div class="empty">Модель збирає сюди показники зі свіжих новин і пресрелізів операторів. Поки порожньо.</div>');
+  const dir=d.directory||[];
+  if(dir.length)h+=`<details><summary>Довідник: сторінки статистики регуляторів та операторів (${dir.length})</summary><table><tr><th>Сайт</th><th class="hide-m">Тип</th><th>Статистика</th><th>Відкриті дані</th></tr>`+dir.map(x=>`<tr><td>${esc(x.site)}</td><td class="hide-m">${esc(x.type)}</td><td>${x.page?`<a href="${url(x.page)}" target="_blank" rel="noopener noreferrer">сторінка</a>`:"—"}</td><td>${x.api?`<a href="${url(x.api)}" target="_blank" rel="noopener noreferrer">API</a>`:"—"}</td></tr>`).join("")+"</table></details>";
+  $("statsBox").innerHTML=h;
 }
 function renderMarkets(){
   if(!S.markets.length){$("marketsBox").innerHTML='<div class="empty">Дані ринків прогнозів ще не завантажені.</div>';return}
@@ -177,10 +205,11 @@ function renderSources(){
 function renderAll(){
   const m=S.meta;$("upd").textContent=m.updated?`оновлено ${ago(m.updated)} · джерел ${m.ok??"?"}/${m.sources??"?"}${m.llm===false?" · спрощений режим без моделі":""}`:"даних ще немає: дочекайтеся першого запуску";
   $("h1").classList.toggle("stale",!m.updated||Date.now()-Date.parse(m.updated)>2*36e5);
-  renderTicker();renderFeed();renderAssess();renderMarkets();renderReg();renderWeekly();renderSources();
+  renderTicker();renderFeed();renderAssess();renderStats();renderMarkets();renderReg();renderWeekly();renderSources();
 }
 async function loadAll(){
-  const [meta,items,assess,markets,reg,weekly,sources,idx]=await Promise.all(["meta.json","items.json","assess.json","markets.json","regulatory.json","weekly.json","sources.json","archive/index.json"].map(get));
+  const [meta,items,assess,markets,reg,weekly,sources,idx,stats]=await Promise.all(["meta.json","items.json","assess.json","markets.json","regulatory.json","weekly.json","sources.json","archive/index.json","stats.json"].map(get));
+  if(stats)S.stats=stats;
   if(meta){S.meta=meta;if(meta.llm===false&&!S.touched){S.min=1;$("minsc").value="1"}}if(items)S.items=items.items||[];if(assess)S.assess=assess;if(markets)S.markets=markets.markets||[];if(reg)S.reg=reg;S.weekly=weekly;if(sources)S.sources=sources.sources||[];
   if(idx&&$("month").options.length!==idx.length)$("month").innerHTML=[...idx].reverse().map(m=>`<option>${esc(m)}</option>`).join("");
   renderAll();
@@ -198,6 +227,7 @@ $("nav").onclick=e=>e.target.dataset.tab&&show(e.target.dataset.tab);
 $("chips").onclick=e=>{if(e.target.dataset.t){S.topic=e.target.dataset.t;renderFeed()}};
 $("minsc").onchange=e=>{S.min=+e.target.value;S.touched=true;renderFeed()};
 $("payonly").onclick=e=>{S.pay=!S.pay;e.target.classList.toggle("on",S.pay);renderFeed()};
+$("figonly").onclick=e=>{S.fig=!S.fig;e.target.classList.toggle("on",S.fig);renderFeed()};
 $("q").oninput=e=>{S.q=e.target.value;renderFeed()};
 $("lang").onclick=e=>{S.lang=S.lang==="uk"?"en":"uk";e.target.textContent=S.lang==="uk"?"UA":"EN";renderTicker();renderFeed()};
 $("ago").onclick=searchArchive;$("aq").onkeydown=e=>e.key==="Enter"&&searchArchive();
