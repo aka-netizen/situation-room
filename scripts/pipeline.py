@@ -358,6 +358,9 @@ def consolidate(items):
 
 # ─────────────────────────── мовна модель ───────────────────────────
 
+USAGE = {}       # модель -> [викликів, вхідних токенів, вихідних токенів] за цей запуск
+
+
 def llm(model, system, user, max_tokens):
     import anthropic
     client = anthropic.Anthropic()
@@ -365,6 +368,10 @@ def llm(model, system, user, max_tokens):
         try:
             r = client.messages.create(model=model, max_tokens=max_tokens, system=system,
                                        messages=[{"role": "user", "content": user}])
+            u = USAGE.setdefault(model, [0, 0, 0])
+            u[0] += 1
+            u[1] += getattr(r.usage, "input_tokens", 0) or 0
+            u[2] += getattr(r.usage, "output_tokens", 0) or 0
             return "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
         except Exception as ex:
             log(f"  модель: спроба {attempt + 1} не вдалася: {type(ex).__name__}: {str(ex)[:160]}")
@@ -1108,6 +1115,8 @@ def main():
     save(DATA / "state.json", state)
     save(DATA / "meta.json", {"updated": iso(NOW), "topics": topics, "sources": len(sources), "ok": ok,
                               "llm": HAS_LLM})
+    for model, (calls, tin, tout) in USAGE.items():
+        log(f"модель {model}: викликів {calls}, вхідних токенів {tin}, вихідних {tout}")
     log("готово")
 
 
