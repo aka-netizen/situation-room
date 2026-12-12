@@ -91,6 +91,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mut);text-transform:uppercase;l
   <section id="markets"><div id="marketsBox"></div></section>
   <section id="reg"><div id="regBox"></div></section>
   <section id="weekly"><div id="weeklyBox"></div></section>
+  <section id="posts"><div id="postsBox"></div></section>
   <section id="archive">
     <div class="bar"><select id="month"></select><input id="aq" placeholder="слово або фраза" style="flex:1;min-width:140px"><button id="ago">знайти</button></div>
     <div id="alist"><div class="empty">Оберіть місяць і введіть запит.</div></div>
@@ -99,8 +100,8 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mut);text-transform:uppercase;l
 </main>
 <div class="toast" id="toast">Скопійовано в буфер</div>
 <script>
-const TABS=[["feed","Стрічка"],["assess","Оцінка ситуації"],["stats","Статистика"],["markets","Прогнози"],["reg","Регуляторика"],["weekly","Тижневий огляд і звіти"],["archive","Архів"],["sources","Джерела"]];
-const S={lang:"uk",topic:"all",min:3,pay:false,fig:false,stats:null,q:"",meta:{topics:[]},items:[],assess:{},markets:[],reg:{acts:[],calendar:[]},weekly:null,sources:[]};
+const TABS=[["feed","Стрічка"],["assess","Оцінка ситуації"],["stats","Статистика"],["markets","Прогнози"],["reg","Регуляторика"],["weekly","Тижневий огляд і звіти"],["posts","Дописи"],["archive","Архів"],["sources","Джерела"]];
+const S={posts:[],lang:"uk",topic:"all",min:3,pay:false,fig:false,stats:null,q:"",meta:{topics:[]},items:[],assess:{},markets:[],reg:{acts:[],calendar:[]},weekly:null,sources:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const url=u=>/^https?:\/\//i.test(u||"")?esc(u):"#";
@@ -204,6 +205,16 @@ function renderWeekly(){
   $("weeklyBox").innerHTML=`<h2>Тижневий огляд · ${esc(w.week)} <button id="cpd" style="margin-left:8px">скопіювати текст</button></h2><div class="card">${dg}</div><pre id="dg" style="display:none">${esc(w.digest||"")}</pre>`
   +`<h2>Аналітичні звіти</h2>`+(w.reports&&w.reports.length?w.reports.map(r=>`<div class="it"><div><a class="ti" href="${url(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.sum?`<p class="sm">${esc(r.sum)}</p>`:""}<div class="mt"><span>${esc(r.src)}</span><span>${day(r.t)}</span><span class="tag">${esc(tname(r.topic))}</span></div></div></div>`).join(""):'<div class="empty">За цей тиждень звітів і досліджень за темами сайту не знайдено.</div>');
 }
+function renderPosts(){
+  const P=S.posts||[];
+  if(!P.length){$("postsBox").innerHTML='<div class="empty">Чернетки дописів з\'являються раз на дві доби вранці. Першої ще немає.</div>';return}
+  $("postsBox").innerHTML='<div class="sub" style="margin-bottom:10px">Чернетки з публічних новин. Нічого не публікується автоматично: текст копіюєте й правите самі. Довжина вказана без адрес посилань.</div>'+P.map((p,n)=>`<h2>Чернетка від ${new Date(p.date).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</h2>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
+   <div class="card"><h3>Telegram <span class="sub">${p.len?p.len.telegram:""} знаків</span> <button data-copy="tg${n}" style="float:right">Копіювати</button></h3><pre id="tg${n}" style="margin-top:10px">${esc(p.telegram)}</pre></div>
+   <div class="card"><h3>Facebook <span class="sub">${p.len?p.len.facebook:""} знаків</span> <button data-copy="fb${n}" style="float:right">Копіювати</button></h3><pre id="fb${n}" style="margin-top:10px">${esc(p.facebook)}</pre></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h4 style="margin-top:0">Використані новини</h4><ul>${(p.items||[]).map(i=>`<li><a href="${url(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a> <span class="sub">${esc(i.pub)} · ${i.kind==="primary"?"першоджерело":"преса"} · важливість ${i.score}</span></li>`).join("")}</ul></div>`).join("");
+}
 function renderSources(){
   const rows=[...S.sources].sort((a,b)=>(a.ok-b.ok)||((b.hi/(b.cnt||1))-(a.hi/(a.cnt||1)))||b.cnt-a.cnt),bad=rows.filter(r=>!r.ok).length;
   $("srcBox").innerHTML=`<div class="sub" style="margin-bottom:10px">Джерел: ${rows.length}. Не відповіли під час останньої перевірки: ${bad}. Частка 4–5 показує, наскільки джерело корисне; джерела з великою кількістю новин і нульовою часткою варто прибрати.</div>
@@ -212,11 +223,11 @@ function renderSources(){
 function renderAll(){
   const m=S.meta;$("upd").textContent=m.updated?`оновлено ${ago(m.updated)} · джерел ${m.ok??"?"}/${m.sources??"?"}${m.llm===false?" · спрощений режим без моделі":""}`:"даних ще немає: дочекайтеся першого запуску";
   $("h1").classList.toggle("stale",!m.updated||Date.now()-Date.parse(m.updated)>2*36e5);
-  renderTicker();renderFeed();renderAssess();renderStats();renderMarkets();renderReg();renderWeekly();renderSources();
+  renderTicker();renderFeed();renderAssess();renderStats();renderPosts();renderMarkets();renderReg();renderWeekly();renderSources();
 }
 async function loadAll(){
-  const [meta,items,assess,markets,reg,weekly,sources,idx,stats]=await Promise.all(["meta.json","items.json","assess.json","markets.json","regulatory.json","weekly.json","sources.json","archive/index.json","stats.json"].map(get));
-  if(stats)S.stats=stats;
+  const [meta,items,assess,markets,reg,weekly,sources,idx,stats,posts]=await Promise.all(["meta.json","items.json","assess.json","markets.json","regulatory.json","weekly.json","sources.json","archive/index.json","stats.json","posts.json"].map(get));
+  if(stats)S.stats=stats;if(posts)S.posts=posts.posts||[];
   if(meta){S.meta=meta;if(meta.llm===false&&!S.touched){S.min=1;$("minsc").value="1"}}if(items)S.items=items.items||[];if(assess)S.assess=assess;if(markets)S.markets=markets.markets||[];if(reg)S.reg=reg;S.weekly=weekly;if(sources)S.sources=sources.sources||[];
   if(idx&&$("month").options.length!==idx.length)$("month").innerHTML=[...idx].reverse().map(m=>`<option>${esc(m)}</option>`).join("");
   renderAll();
@@ -238,7 +249,7 @@ $("figonly").onclick=e=>{S.fig=!S.fig;e.target.classList.toggle("on",S.fig);rend
 $("q").oninput=e=>{S.q=e.target.value;renderFeed()};
 $("lang").onclick=e=>{S.lang=S.lang==="uk"?"en":"uk";e.target.textContent=S.lang==="uk"?"UA":"EN";renderTicker();renderFeed()};
 $("ago").onclick=searchArchive;$("aq").onkeydown=e=>{if(e.key==="Enter")searchArchive()};
-document.body.addEventListener("click",e=>{if(e.target.dataset.draft)draft(e.target.dataset.draft);if(e.target.id==="cpd")copy($("dg").textContent)});
+document.body.addEventListener("click",e=>{if(e.target.dataset.draft)draft(e.target.dataset.draft);if(e.target.id==="cpd")copy($("dg").textContent);if(e.target.dataset.copy)copy($(e.target.dataset.copy).textContent)});
 show(TABS.some(([id])=>"#"+id===location.hash)?location.hash.slice(1):"feed");
 loadAll();setInterval(loadAll,5*60*1000);
 </script>

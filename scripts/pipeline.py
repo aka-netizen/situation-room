@@ -996,6 +996,118 @@ def update_stats(state, items):
                                "manual": conf.get("manual") or [], "directory": conf.get("directory") or []})
 
 
+# ─────────────────────────── чернетки дописів ───────────────────────────
+
+POST_TOPICS = {"a2a", "instant", "openbanking", "regulation", "eu", "fraud"}
+NUM = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def real_link(item):
+    return not re.search(r"news\.google\.com|bing\.com/news", item["url"])
+
+
+def nums_ok(text, item):
+    """Кожне число в тексті допису має бути в самій новині. Повертає (чи все гаразд, {число: де знайдено})."""
+    fields = {"заголовок джерела": item.get("title", ""), "опис джерела": item.get("desc", ""),
+              "показник": item.get("fig", ""), "підсумок": (item.get("uk", "") + " " + item.get("en", "") + " " + item.get("sum", ""))}
+    norm = lambda t: re.sub(r"(?<=\d)[\s\u00a0](?=\d)", "", t).replace(",", ".")
+    found, ok = {}, True
+    for n in NUM.findall(norm(text)):
+        where = next((name for name, val in fields.items() if n in NUM.findall(norm(val))), None)
+        found[n] = where or "НЕ ЗНАЙДЕНО"
+        ok = ok and where is not None
+    return ok, found
+
+
+def make_posts(state, items):
+    """Раз на дві доби вранці за Києвом: чернетки дописів для Telegram і Facebook. Нічого не публікує."""
+    force = os.environ.get("FORCE_POSTS", "").lower() in ("1", "true", "yes")
+    last = state.get("last_posts")
+    kyiv_hour = (NOW + dt.timedelta(hours=2)).hour          # зимовий час; улітку вікно зсувається на годину
+    due = (not last or (NOW - parse_iso(last)).total_seconds() / 3600 >= 46) and 6 <= kyiv_hour < 13
+    if not HAS_LLM or not (force or due):
+        return
+    pool = [i for i in items if age_h(i) <= 48 and i["topic"] in POST_TOPICS and real_link(i) and i.get("sum")]
+    pick = [i for i in pool if i["score"] >= 4]
+    if len(pick) < 3:
+        pick = [i for i in pool if i["score"] >= 3]
+    pick = sorted(pick, key=lambda i: (-i["score"], -int(i.get("kind") == "primary"), i["t"]))[:5]
+    store = load(DATA / "posts.json", {"posts": []})
+    if len(pick) < 1:
+        log("дописи: за 48 годин немає новин із прямим посиланням, чернетку не створено")
+        state["last_posts"] = iso(NOW)
+        return
+    before = {m: list(v) for m, v in USAGE.items()}
+    listing = "\n".join(
+        f"{n}. [{i.get('pub') or i['src']}; {'першоджерело' if i.get('kind') == 'primary' else 'преса'}] {i['uk']} — "
+        f"{i.get('sum', '')}" + (f" Показник: {i['fig']}." if i.get("fig") else "")
+        + (f" Опис із джерела: {i['desc'][:300]}" if i.get("desc") else "") for n, i in enumerate(pick))
+    text = llm(MODEL_SMART,
+               "Ти готуєш чернетки дописів про новини платіжного ринку для публічного сайту. Людина сама їх править і "
+               "публікує. Мова — проста українська, без кальок і жаргону, без оцінок, закликів і емодзі, без позицій "
+               "будь-яких організацій. " + GUARD + "\n"
+               "Факти: кожне число й дату бери лише з поданої новини; нічого не додавай від себе. Посилань у текст не "
+               "вставляй, їх додасть програма.\n"
+               "Поверни лише JSON-об'єкт: {\"title\": заголовок допису до 70 знаків, "
+               "\"tg\": [{\"i\": номер новини, \"text\": одне речення до 110 знаків}], "
+               "\"fb_intro\": вступ для Facebook з одного-двох речень, "
+               "\"fb\": [{\"i\": номер новини, \"text\": 2–3 речення до 280 знаків}]}. "
+               "У tg і fb мають бути ті самі новини в тому самому порядку, від найважливішої.",
+               listing, 2500)
+    try:
+        d = extract_json(text or "", "{")
+    except Exception as ex:
+        log("дописи: не розібрав відповідь моделі:", ex)
+        return
+
+    def build(rows, limit, numbered):
+        out, used, checks = [], [], []
+        for r in rows or []:
+            if not str(r.get("i", "")).isdigit() or int(r["i"]) >= len(pick) or not r.get("text"):
+                continue
+            item, body = pick[int(r["i"])], str(r["text"]).strip()
+            ok, found = nums_ok(body, item)
+            if not ok:                              # число не з новини: беремо заголовок новини без змін
+                body = item["uk"]
+                ok, found = nums_ok(body, item)
+            if item.get("kind") != "primary" and "за даними" not in body.lower():
+                body = body.rstrip(". ") + f" (за даними {item.get('pub') or item['src']})."
+            out.append((body, item))
+            checks.append({"url": item["url"], "nums": found})
+        while len(out) > 1 and sum(len(b) for b, _ in out) > limit:      # ліміт знаків рахуємо без адрес посилань
+            out.pop()
+        lines = []
+        for n, (body, item) in enumerate(out, 1):
+            lines.append((f"{n}. " if numbered else "– ") + body + "\n" + item["url"])
+            used.append(item)
+        return lines, used, checks[:len(out)]
+
+    title = str(d.get("title") or "Новини платіжного ринку")[:90]
+    intro = str(d.get("fb_intro") or "")[:300]
+    if not nums_ok(intro, {"title": " ".join(i.get("title", "") + " " + i.get("uk", "") + " " + i.get("sum", "") for i in pick)})[0]:
+        intro = ""
+    tg_lines, used, tg_checks = build(d.get("tg"), 600 - len(title) - 2, False)
+    fb_lines, _, fb_checks = build(d.get("fb"), 1500 - len(intro) - len(title) - 4, True)
+    if not tg_lines or not fb_lines:
+        log("дописи: модель не повернула придатних пунктів")
+        return
+    tg = title + "\n\n" + "\n\n".join(tg_lines)
+    fb = title + "\n\n" + (intro + "\n\n" if intro else "") + "\n\n".join(fb_lines)
+    strip = lambda t: re.sub(r"https?://\S+", "", t)
+    post = {"date": iso(NOW), "telegram": tg, "facebook": fb,
+            "len": {"telegram": len(strip(tg).strip()), "facebook": len(strip(fb).strip())},
+            "items": [{"title": i["uk"], "pub": i.get("pub") or i["src"], "kind": i.get("kind", "press"),
+                       "url": i["url"], "score": i["score"], "topic": i["topic"]} for i in used],
+            "checks": {"telegram": tg_checks, "facebook": fb_checks}}
+    store["posts"] = ([post] + store.get("posts", []))[:10]
+    save(DATA / "posts.json", store)
+    state["last_posts"] = iso(NOW)
+    spent = {m: [a - b for a, b in zip(v, before.get(m, [0, 0, 0]))] for m, v in USAGE.items()}
+    for m, (calls, tin, tout) in spent.items():
+        if calls:
+            log(f"дописи: новин {len(used)}; модель {m}: вхідних токенів {tin}, вихідних {tout}")
+
+
 # ─────────────────────────── головний цикл ───────────────────────────
 
 def main():
@@ -1074,7 +1186,7 @@ def main():
             seen_keys.add(k)
             known.append(k)
     for it in classify(fresh, topics, acts, known):
-        it.pop("desc", None)
+        it["desc"] = (it.get("desc") or "")[:400]
         it.pop("hint", None)
         if not it.get("ev"):
             it["ev"] = ev_key(it)
@@ -1102,7 +1214,8 @@ def main():
 
     for step in (update_markets if not demo else lambda: None,
                  lambda: assess(items, topics, state), lambda: weekly(state, topics), regulatory,
-                 (lambda: update_stats(state, items)) if not demo else lambda: None):
+                 (lambda: update_stats(state, items)) if not demo else lambda: None,
+                 lambda: make_posts(state, items)):
         try:
             step()
         except Exception as ex:

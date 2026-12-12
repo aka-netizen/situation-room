@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch:
+    inputs:
+      posts:
+        description: "Створити чернетки дописів зараз (true/false)"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -35,6 +40,7 @@ jobs:
       - name: Зібрати новини
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          FORCE_POSTS: ${{ github.event.inputs.posts }}
         run: python scripts/pipeline.py
 
       - name: Опублікувати сторінку
