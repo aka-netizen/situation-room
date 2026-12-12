@@ -2,7 +2,7 @@
 # manual — ведеться вручну (раз на місяць оновлює Claude за розкладом, ви перевіряєте й замінюєте файл).
 #   value — значення словами, period — за який період, source і url — звідки, updated — коли внесено (РРРР-ММ-ДД).
 manual:
-  - {group: "Україна", name: "Кредитові перекази фізичних осіб", value: "1,89 трлн грн", period: "I півріччя 2026", source: "НБУ (за Програмою А2А ЄМА)", url: "", updated: "2026-12-10"}
+  - {group: "Україна", name: "Кредитові перекази фізичних осіб", value: "1,89 трлн грн", period: "I півріччя 2026", source: "НБУ", url: "", updated: "2026-12-10"}
   - {group: "Україна", name: "Миттєві перекази через СЕП", value: "", period: "", source: "НБУ", url: "https://bank.gov.ua/ua/payments/sep", updated: ""}
   - {group: "Україна", name: "Збитки від платіжного шахрайства", value: "", period: "", source: "НБУ", url: "", updated: ""}
   - {group: "Україна", name: "Відкритий банкінг: користувачі та рахунки з доступом", value: "звітність із січня 2027", period: "", source: "НБУ", url: "https://bank.gov.ua/ua/payments/open-banking", updated: "2026-12-10"}
