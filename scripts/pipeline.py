@@ -105,6 +105,7 @@ PAGE_MONTHS = {"січ": 1, "лют": 2, "бер": 3, "квіт": 4, "трав":
                "лист": 11, "груд": 12}
 
 
+PAGE_DATES = {}      # адреса новини зі сторінки -> її справжня дата
 OLD_URLS = set()     # адреси старих новин, знайдені на сторінках: якщо така вже потрапила у стрічку, прибираємо
 
 
@@ -142,6 +143,8 @@ def page_entries(url, pattern):
         if when and (NOW - when).days > 7:        # закріплені старі новини не беремо
             OLD_URLS.add(href)
             continue
+        if when:
+            PAGE_DATES[href] = min(NOW, when)
         out.append({"title": title, "url": href, "t": min(NOW, when) if when else NOW, "pub": "", "desc": ""})
     return out[:15]
 
@@ -1164,6 +1167,10 @@ def main():
         if stale:
             items = [i for i in items if i["url"] not in OLD_URLS]
             log(f"прибрано застарілих новин зі сторінок без RSS: {len(stale)}")
+    for i in items:                 # новини зі сторінок без RSS, збережені раніше без дати: ставимо справжню
+        when = PAGE_DATES.get(i["url"])
+        if when and abs((parse_iso(i["t"]) - when).total_seconds()) > 86400:
+            i["t"] = iso(when)
     if HAS_LLM:          # новини, що раніше потрапили у стрічку без обробки моделлю, повертаємо на обробку
         raw = [i for i in items if not i.get("sum") and not i.get("ev")][:80]
         if raw:
