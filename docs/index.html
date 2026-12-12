@@ -230,14 +230,14 @@ async function searchArchive(){
 }
 function show(tab){TABS.forEach(([id])=>{$(id).classList.toggle("on",id===tab)});[...$("nav").children].forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));location.hash=tab}
 $("nav").innerHTML=TABS.map(([id,n])=>`<button data-tab="${id}">${n}</button>`).join("");
-$("nav").onclick=e=>e.target.dataset.tab&&show(e.target.dataset.tab);
+$("nav").onclick=e=>{if(e.target.dataset.tab)show(e.target.dataset.tab)};
 $("chips").onclick=e=>{if(e.target.dataset.t){S.topic=e.target.dataset.t;renderFeed()}};
 $("minsc").onchange=e=>{S.min=+e.target.value;S.touched=true;renderFeed()};
 $("payonly").onclick=e=>{S.pay=!S.pay;e.target.classList.toggle("on",S.pay);renderFeed()};
 $("figonly").onclick=e=>{S.fig=!S.fig;e.target.classList.toggle("on",S.fig);renderFeed()};
 $("q").oninput=e=>{S.q=e.target.value;renderFeed()};
 $("lang").onclick=e=>{S.lang=S.lang==="uk"?"en":"uk";e.target.textContent=S.lang==="uk"?"UA":"EN";renderTicker();renderFeed()};
-$("ago").onclick=searchArchive;$("aq").onkeydown=e=>e.key==="Enter"&&searchArchive();
+$("ago").onclick=searchArchive;$("aq").onkeydown=e=>{if(e.key==="Enter")searchArchive()};
 document.body.addEventListener("click",e=>{if(e.target.dataset.draft)draft(e.target.dataset.draft);if(e.target.id==="cpd")copy($("dg").textContent)});
 show(TABS.some(([id])=>"#"+id===location.hash)?location.hash.slice(1):"feed");
 loadAll();setInterval(loadAll,5*60*1000);
