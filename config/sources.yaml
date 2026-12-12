@@ -9,6 +9,7 @@
 #       "tg:назва_каналу" — публічна сторінка Telegram-каналу t.me/s/<канал>
 #   kind — primary (першоджерело: держава, регулятор, оператор, банк, компанія) або press (преса)
 #   k: report — джерело аналітики; d — домен для запасного пошуку
+#   days: 30 — рідкісне джерело: беремо новини за стільки днів і стільки ж тримаємо у стрічці (згадки ЄМА)
 #   f: pay — загальне джерело: беремо лише заголовки, де є слова про платежі (перелік слів у pipeline.py)
 # Стан кожного джерела видно на вкладці «Джерела».
 sources:
@@ -133,7 +134,7 @@ sources:
   - {n: "Фінклуб", t: regulation, l: "uk", u: "finclub.net", kind: press}
   - {n: "НАБУ (асоціація)", t: regulation, l: "uk", u: "nabu.ua"}
   - {n: "АУБ", t: regulation, l: "uk", u: "https://aub.org.ua/feed/"}
-  - {n: "ЄМА", t: regulation, l: "uk", u: "page:https://www.ema.com.ua/news/", m: "/news/."}
+  - {n: "ЄМА", t: media, l: "uk", u: "page:https://www.ema.com.ua/news/", m: "/news/.", kind: primary, days: 30}
   - {n: "Законопроєкти: фінансові послуги", t: regulation, l: "uk", u: "q:законопроєкт фінансові послуги Верховна Рада зареєстровано"}
   # ── Євроінтеграція та право ЄС
   - {n: "Єврокомісія: фінанси", t: eu, l: "en", u: "finance.ec.europa.eu", kind: primary}
@@ -243,9 +244,10 @@ sources:
   - {n: "Нові платіжні сервіси банків", t: banks, l: "uk", u: "q:банк запустив платежі сервіс застосунок оплата"}
   - {n: "Умови обслуговування карток", t: banks, l: "uk", u: "q:банк змінює умови картки ліміти перекази"}
   # ── ЄМА та ринок у медіа
-  - {n: "ЄМА в медіа", t: media, l: "uk", u: "q:\"Асоціація ЄМА\" OR \"Асоціації ЄМА\""}
-  - {n: "AntiFraud HUB у медіа", t: media, l: "uk", u: "q:\"AntiFraud HUB\""}
-  - {n: "Open API Group у медіа", t: media, l: "uk", u: "q:\"Open API Group\" OR \"Open API HUB\" банкінг"}
+  - {n: "ЄМА в медіа", t: media, l: "uk", u: "q:\"Асоціація ЄМА\" OR \"Асоціації ЄМА\" OR \"асоціація EMA\"", days: 30}
+  - {n: "ЄМА: коментарі в медіа", t: media, l: "uk", u: "q:ЄМА Карпов", days: 30}
+  - {n: "AntiFraud HUB у медіа", t: media, l: "uk", u: "q:\"AntiFraud HUB\"", days: 30}
+  - {n: "Open API Group у медіа", t: media, l: "uk", u: "q:\"Open API Group\" OR \"Open API HUB\" банкінг", days: 30}
 
   # ── Telegram-канали: додаються лише після затвердження (приклад рядка нижче)
   # - {n: "НБУ (Telegram)", t: regulation, l: "uk", u: "tg:nbu_ua", kind: primary}

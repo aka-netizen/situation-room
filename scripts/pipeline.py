@@ -97,8 +97,8 @@ LOCALE = {"uk": "hl=uk&gl=UA&ceid=UA:uk", "en": "hl=en-US&gl=US&ceid=US:en", "de
           "pl": "hl=pl&gl=PL&ceid=PL:pl", "el": "hl=el&gl=GR&ceid=GR:el"}
 
 
-def gnews_url(q, lang):
-    return f"https://news.google.com/rss/search?q={quote_plus(q + ' when:3d')}&{LOCALE.get(lang, LOCALE['en'])}"
+def gnews_url(q, lang, days=3):
+    return f"https://news.google.com/rss/search?q={quote_plus(q + f' when:{days}d')}&{LOCALE.get(lang, LOCALE['en'])}"
 
 
 def bing_url(q, lang):
@@ -132,7 +132,7 @@ def page_date(text):
     return None
 
 
-def page_entries(url, pattern):
+def page_entries(url, pattern, days=7):
     """Сторінка новин без RSS: беремо посилання, адреса яких відповідає шаблону."""
     text = re.sub(r"<(script|style)\b.*?</\1>", " ", http_get(url).decode("utf-8", "replace"), flags=re.S | re.I)
     out, seen = [], set()
@@ -144,7 +144,7 @@ def page_entries(url, pattern):
         if href in seen or href.rstrip("/") == url.rstrip("/") or not re.search(pattern, href) or not 25 <= len(title) <= 300:
             continue
         seen.add(href)
-        if when and (NOW - when).days > 7:        # закріплені старі новини не беремо
+        if when and (NOW - when).days > days:     # закріплені старі новини не беремо
             OLD_URLS.add(href)
             continue
         if when:
@@ -182,6 +182,9 @@ def tg_entries(handle):
 def candidates(src):
     """Список адрес для спроб: спершу власний RSS, далі пошук новин за доменом чи запитом."""
     u, lang = src["u"].strip(), src.get("l", "en")
+    if src.get("days"):                # рідкісні згадки: шукаємо за довший строк
+        q = u[2:].strip() if u.startswith("q:") else "site:" + u
+        return [("gnews", gnews_url(q, lang, int(src["days"])))]
     if u.startswith("http"):
         out = [("rss", u)]
         host = urlsplit(u).netloc
@@ -263,7 +266,7 @@ def fetch_source_raw(src):
     u = src["u"].strip()
     if u.startswith(("page:", "tg:")):
         try:
-            entries = tg_entries(u[3:].lstrip("@")) if u.startswith("tg:") else page_entries(u[5:], src.get("m") or ".")
+            entries = tg_entries(u[3:].lstrip("@")) if u.startswith("tg:") else page_entries(u[5:], src.get("m") or ".", int(src.get("days") or 7))
             return src, entries, None, "tg" if u.startswith("tg:") else "page"
         except Exception as ex:
             return src, [], f"{type(ex).__name__}: {str(ex)[:120]}", None
@@ -285,7 +288,7 @@ def fetch_source_raw(src):
                     if via != "rss":
                         continue
                     t = NOW
-                if (NOW - t).total_seconds() / 3600 > MAX_AGE_H:
+                if (NOW - t).total_seconds() / 3600 > (int(src["days"]) * 24 if src.get("days") else MAX_AGE_H):
                     continue
                 source = e.get("source") or {}
                 pub = clean(source.get("title")) if via != "rss" else ""
@@ -1285,7 +1288,7 @@ def main():
     state = load(DATA / "state.json", {"seen": {}})
     seen = state.setdefault("seen", {})
     items = [i for i in load(DATA / "items.json", {}).get("items", [])
-             if age_h(i) <= KEEP_H and i.get("topic") in tid]          # новини вилучених тем зі стрічки зникають
+             if age_h(i) <= i.get("keep", KEEP_H) and i.get("topic") in tid]          # новини вилучених тем зі стрічки зникають
     stats = {s["n"]: s for s in load(DATA / "sources.json", {}).get("sources", [])}
     log(f"джерел: {len(sources)}; модель: {'так' if HAS_LLM else 'ні (спрощений режим)'}")
 
@@ -1326,6 +1329,7 @@ def main():
                           "title": e["title"], "desc": e.get("desc", ""), "hint": src["t"],
                           "pub": e.get("pub") or src["n"], **({"pd": e["pd"]} if e.get("pd") else {}),
                           **({"kind": src["kind"]} if src.get("kind") else {}),
+                          **({"keep": int(src["days"]) * 24} if src.get("days") else {}),
                           **({"rep": 1} if src.get("k") == "report" else {})})
     ok = sum(1 for r in results if r[2] is None)
     if OLD_URLS:
@@ -1363,6 +1367,8 @@ def main():
             known.append(k)
     for it in classify(fresh, topics, acts, known):
         it["desc"] = (it.get("desc") or "")[:400]
+        if it.get("keep"):                         # джерела з довгим строком (згадки ЄМА): лишаються у своїй темі й помітні у стрічці
+            it["topic"], it["score"] = it.get("hint") or it["topic"], max(it["score"], 3)
         it.pop("hint", None)
         if not it.get("ev"):
             it["ev"] = ev_key(it)
