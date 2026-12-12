@@ -250,6 +250,8 @@ sources:
   # ── Telegram-канали: додаються лише після затвердження (приклад рядка нижче)
   # - {n: "НБУ (Telegram)", t: regulation, l: "uk", u: "tg:nbu_ua", kind: primary}
 
+  - {n: "НБУ: платіжна статистика й оверсайт", t: regulation, l: "uk", u: "q:site:bank.gov.ua платіжні системи оверсайт статистика", kind: primary}
+
   # ── Прямі стрічки з реєстру джерел (f: pay — беремо лише заголовки про платежі)
   - {n: "Riksbank (Швеція)", t: a2a, l: "sv", u: "https://www.riksbank.se/sv/rss/nyheter/", kind: primary, f: pay}
   - {n: "Bundesbank", t: eu, l: "en", u: "https://www.bundesbank.de/service/rss/en/633292/feed.rss", kind: primary, f: pay}

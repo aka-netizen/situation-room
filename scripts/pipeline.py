@@ -237,14 +237,14 @@ def real_url(link):
 # Слова про платежі для загальних джерел (поле f: pay): заголовок без жодного з них не беремо.
 PAY_RE = re.compile(
     r"pay|zahl|paiement|pago|pagament|betal|betaal|płatn|platn|πληρωμ|плат[іе]ж|переказ|iban|sepa|instant|"
-    r"sofort|natychmiast|omedelbar|straks|миттєв|psd[23]|\bpsr\b|open.?(banking|finance)|відкрит\w+ банкінг|fintech|фінтех|"
+    r"natychmiast|omedelbar|straksbetal|миттєв|psd[23]|\bpsr\b|open.?(banking|finance)|відкрит\w+ банкінг|fintech|фінтех|"
     r"fraud|betrug|bedräg|svindel|oszust|απάτ|golpe|estafa|truffa|шахра|scam|фішинг|phishing|дроп|"
     r"crypt|krypto|крипто|stablecoin|стейблкоїн|віртуальн\w+ актив|wallet|гаман|"
     r"digital(er|e)? euro|euro digital|e-?krona|цифров\w+ (євро|гривн)|\bcbdc\b|\bqr\b|"
     r"\b(pix|upi|wero|bizum|blik|swish|vipps|mobilepay|ideal|twint|bancomat|mb ?way|iris|visa|mastercard|paypal|"
     r"revolut|wise|klarna|stripe|adyen|monobank|приватбанк|ощадбанк|нбу|swift|target2?|tips)\b|"
     r"card|kart|carte|tarjeta|cartão|cartao|κάρτ|картк|interchange|інтерчейндж|acquir|еквайр|термінал|"
-    r"\baml\b|money.?launder|geldwäsch|blanchiment|відмиван|фінмоніторинг|фінансов\w+ моніторинг|санкці|"
+    r"\baml\b|money.?launder|geldwäsch|blanchiment|відмиван|фінмоніторинг|фінансов\w+ моніторинг|"
     r"eidas|\bдія\b|електронн\w+ ідентифікац|банк", re.I)
 
 
