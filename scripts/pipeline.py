@@ -1074,6 +1074,9 @@ def find_real_url(item):
     return None
 
 
+ARTICLE_DATES = {}       # адреса статті -> дата публікації зі сторінки
+
+
 def article_text(url):
     """Текст статті з її сторінки. Якщо сайт не віддає сторінку або тексту мало — None (нічого не обходимо)."""
     try:
@@ -1083,6 +1086,12 @@ def article_text(url):
         page = r.raw.read(1_500_000, decode_content=True).decode(r.encoding or "utf-8", "replace")
     except Exception:
         return None
+    m = re.search(r"(?:article:published_time|datePublished)[\"']?\s*(?:content=|:)\s*[\"'](\d{4}-\d{2}-\d{2})", page)
+    if m:
+        try:
+            ARTICLE_DATES[url] = dt.datetime.strptime(m.group(1), "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            pass
     page = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside|form|figure)\b.*?</\1>", " ", page, flags=re.S | re.I)
     blocks = re.findall(r"<article\b.*?</article>", page, re.S | re.I)
     body = max(blocks, key=len) if blocks else page
@@ -1101,12 +1110,17 @@ def read_articles(new):
         return
     with ThreadPoolExecutor(max_workers=8) as pool:
         texts = list(pool.map(lambda i: article_text(i["url"]), todo))
-    got = [(i, t) for i, t in zip(todo, texts) if t]
-    for i, t in zip(todo, texts):
+    for i in todo:                                 # стаття насправді стара (сторінка новин без дат): зі стрічки прибираємо
+        when = ARTICLE_DATES.get(i["url"])
+        if when and (NOW - when).days > 7:
+            i["_stale"] = 1
+    pairs = [(i, t) for i, t in zip(todo, texts) if not i.get("_stale")]
+    got = [(i, t) for i, t in pairs if t]
+    for i, t in pairs:
         i["full"] = 1 if t else 0                  # 0 — «текст недоступний»: підсумок лише за заголовком
     done = 0
-    for k in range(0, len(got), 4):
-        part = got[k:k + 4]
+    for k in range(0, len(got), 3):
+        part = got[k:k + 3]
         listing = "\n\n".join(f"### {n}. {i['title']}\n{t}" for n, (i, t) in enumerate(part))
         out = llm(MODEL_FAST,
                   "Ти читаєш тексти статей для публічної стрічки новин платіжного ринку. Для кожної статті дай "
@@ -1114,7 +1128,7 @@ def read_articles(new):
                   "Лише факти з тексту, без оцінок, порад і позицій будь-яких організацій. " + GUARD + "\n"
                   "Поверни лише JSON-масив: [{\"i\": номер статті, \"sum\": підсумок, \"fig\": головний показник "
                   "рівня ринку, країни чи схеми з тексту (число, що це, період) або порожній рядок}].",
-                  listing, 1800)
+                  listing, 2500)
         try:
             rows = extract_json(out or "", "[")
         except Exception:
@@ -1288,9 +1302,14 @@ def main():
         if err is None:
             st["last_ok"] = iso(NOW)
         taken = 0
-        cap = 2 if via == "page" and not st.get("seen_once") else PER_SRC    # сторінка без дат: старі новини не беремо
+        cap = 2 if via == "page" and not st.get("seen_page") else PER_SRC    # сторінка без дат: старі новини не беремо
         if err is None:
             st["seen_once"] = 1
+            if via == "page":
+                st["seen_page"] = 1
+                if cap == 2:                       # перше підключення сторінки: решту наявних посилань вважаємо старими
+                    for e in sorted(entries, key=lambda e: e["t"], reverse=True)[2:]:
+                        seen[hashlib.sha1(e["url"].split("#")[0].encode()).hexdigest()[:12]] = ts
         for e in sorted(entries, key=lambda e: e["t"], reverse=True):
             uid = hashlib.sha1(e["url"].split("#")[0].encode()).hexdigest()[:12]
             if uid in seen:
@@ -1362,6 +1381,11 @@ def main():
                 step()
             except Exception as ex:
                 log(f"крок не вдався: {type(ex).__name__}: {ex}")
+    stale = {i["id"] for i in new if i.pop("_stale", None)}
+    if stale:
+        items = [i for i in items if i["id"] not in stale]
+        new = [i for i in new if i["id"] not in stale]
+        log(f"прибрано старих статей за датою на сторінці: {len(stale)}")
     before = len(items)
     items = consolidate(items)
     if before != len(items):
