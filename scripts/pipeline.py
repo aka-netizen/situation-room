@@ -1073,7 +1073,7 @@ def make_posts(state, items):
             if not ok:                              # число не з новини: беремо заголовок новини без змін
                 body = item["uk"]
                 ok, found = nums_ok(body, item)
-            if item.get("kind") != "primary" and "за даними" not in body.lower():
+            if item.get("kind") != "primary" and not re.search(r"за даними|за повідомленням|як повідомля", body.lower()):
                 body = body.rstrip(". ") + f" (за даними {item.get('pub') or item['src']})."
             out.append((body, item))
             checks.append({"url": item["url"], "nums": found})

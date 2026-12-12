@@ -210,8 +210,8 @@ function renderPosts(){
   if(!P.length){$("postsBox").innerHTML='<div class="empty">Чернетки дописів з\'являються раз на дві доби вранці. Першої ще немає.</div>';return}
   $("postsBox").innerHTML='<div class="sub" style="margin-bottom:10px">Чернетки з публічних новин. Нічого не публікується автоматично: текст копіюєте й правите самі. Довжина вказана без адрес посилань.</div>'+P.map((p,n)=>`<h2>Чернетка від ${new Date(p.date).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}</h2>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
-   <div class="card"><h3>Telegram <span class="sub">${p.len?p.len.telegram:""} знаків</span> <button data-copy="tg${n}" style="float:right">Копіювати</button></h3><pre id="tg${n}" style="margin-top:10px">${esc(p.telegram)}</pre></div>
-   <div class="card"><h3>Facebook <span class="sub">${p.len?p.len.facebook:""} знаків</span> <button data-copy="fb${n}" style="float:right">Копіювати</button></h3><pre id="fb${n}" style="margin-top:10px">${esc(p.facebook)}</pre></div>
+   <div class="card"><h3>Telegram <span class="sub">${p.len?p.len.telegram:""} знаків</span> <button data-copy="tg${n}" style="float:right">Копіювати</button></h3><pre id="tg${n}" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.telegram)}</pre></div>
+   <div class="card"><h3>Facebook <span class="sub">${p.len?p.len.facebook:""} знаків</span> <button data-copy="fb${n}" style="float:right">Копіювати</button></h3><pre id="fb${n}" style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.facebook)}</pre></div>
   </div>
   <div class="card" style="margin-top:12px"><h4 style="margin-top:0">Використані новини</h4><ul>${(p.items||[]).map(i=>`<li><a href="${url(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a> <span class="sub">${esc(i.pub)} · ${i.kind==="primary"?"першоджерело":"преса"} · важливість ${i.score}</span></li>`).join("")}</ul></div>`).join("");
 }
