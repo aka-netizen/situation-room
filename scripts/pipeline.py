@@ -34,6 +34,7 @@ DATA = ROOT / "docs" / "data"
 
 MODEL_FAST = os.environ.get("MODEL_FAST", "claude-haiku-5-5")      # класифікація та переклад
 MODEL_SMART = os.environ.get("MODEL_SMART", "claude-sonnet-5-5")   # оцінка ситуації, зведення
+RESOLVE_PER_RUN = int(os.environ.get("RESOLVE_PER_RUN", "80"))   # скільком новинам із пошуку шукаємо справжню адресу
 MAX_NEW = int(os.environ.get("MAX_NEW", "200"))        # стеля нових новин на один запуск (контроль витрат)
 PER_SRC = int(os.environ.get("PER_SRC", "15"))          # стеля нових новин з одного джерела за запуск
 MAX_AGE_H = int(os.environ.get("MAX_AGE_H", "48"))     # новини, старші за це, не беремо
@@ -288,6 +289,7 @@ def fetch_source_raw(src):
                 if via != "rss" and not pub:           # видання не назване — беремо домен
                     pub = re.sub(r"^www\.", "", urlsplit(source.get("href") or link).netloc)
                 entries.append({"title": title[:300], "url": link, "t": t, "pub": pub[:60],
+                                "pd": re.sub(r"^www\.", "", urlsplit(source.get("href") or "").netloc) if via != "rss" else "",
                                 "desc": clean(e.get("summary"))[:400] if via == "rss" else ""})
             if entries:
                 return src, entries, None, via
@@ -1020,6 +1022,73 @@ def update_stats(state, items):
                                "manual": conf.get("manual") or [], "directory": conf.get("directory") or []})
 
 
+# ─────────────────────────── справжні адреси статей ───────────────────────────
+
+FEED_CACHE = {}
+
+
+def title_sim(a, b):
+    A, B = set(re.findall(r"\w{3,}", a.lower())), set(re.findall(r"\w{3,}", b.lower()))
+    return len(A & B) / max(1, len(A | B))
+
+
+def site_feed(dom):
+    """Власна стрічка видання (якщо є): список (заголовок, адреса). Результат запам'ятовуємо на запуск."""
+    if dom not in FEED_CACHE:
+        found = []
+        for path in ("/feed/", "/rss", "/rss.xml"):
+            try:
+                r = requests.get("https://" + dom + path, headers=UA, timeout=8)
+                if r.status_code != 200:
+                    continue
+                feed = feedparser.parse(r.content)
+                found = [(clean(x.get("title")), x.get("link") or "") for x in feed.entries[:80]]
+                if found:
+                    break
+            except Exception:
+                pass
+        FEED_CACHE[dom] = found
+    return FEED_CACHE[dom]
+
+
+def find_real_url(item):
+    """Новина з пошуку має адресу-переадресацію. Шукаємо ту саму статтю на сайті видання за заголовком."""
+    dom, title = item.get("pd"), item["title"]
+    if not dom:
+        return None
+    for t, link in site_feed(dom):
+        if link.startswith("http") and title_sim(t, title) >= 0.6:
+            return link
+    try:
+        feed = feedparser.parse(requests.get(bing_url(f"{title[:120]} site:{dom}", item.get("lang", "en")),
+                                             headers=UA, timeout=12).content)
+        for x in feed.entries[:10]:
+            link = real_url(x.get("link") or "")
+            if dom in urlsplit(link).netloc and title_sim(clean(x.get("title")), title) >= 0.6:
+                return link
+    except Exception:
+        pass
+    return None
+
+
+def read_articles(new):
+    return
+
+
+def resolve_links(new):
+    todo = [i for i in sorted(new, key=lambda i: -i["score"]) if not real_link(i) and i.get("pd")][:RESOLVE_PER_RUN]
+    if not todo:
+        return
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        found = list(pool.map(find_real_url, todo))
+    done = 0
+    for item, link in zip(todo, found):
+        if link:
+            item["url"] = link
+            done += 1
+    log(f"справжні адреси статей: знайдено {done} із {len(todo)}")
+
+
 # ─────────────────────────── чернетки дописів ───────────────────────────
 
 POST_TOPICS = {"a2a", "instant", "openbanking", "regulation", "eu", "fraud"}
@@ -1181,7 +1250,7 @@ def main():
             taken += 1
             fresh.append({"id": uid, "t": iso(e["t"]), "src": src["n"], "url": e["url"], "lang": src.get("l", "en"),
                           "title": e["title"], "desc": e.get("desc", ""), "hint": src["t"],
-                          "pub": e.get("pub") or src["n"],
+                          "pub": e.get("pub") or src["n"], **({"pd": e["pd"]} if e.get("pd") else {}),
                           **({"kind": src["kind"]} if src.get("kind") else {}),
                           **({"rep": 1} if src.get("k") == "report" else {})})
     ok = sum(1 for r in results if r[2] is None)
@@ -1232,6 +1301,12 @@ def main():
         if it["src"] in stats:
             stats[it["src"]]["cnt"] += 1
             stats[it["src"]]["hi"] += it["score"] >= 4
+    if not demo:
+        for step in (lambda: resolve_links(new), lambda: read_articles(new)):
+            try:
+                step()
+            except Exception as ex:
+                log(f"крок не вдався: {type(ex).__name__}: {ex}")
     before = len(items)
     items = consolidate(items)
     if before != len(items):
