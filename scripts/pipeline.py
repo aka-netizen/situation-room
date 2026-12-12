@@ -101,6 +101,29 @@ def bing_url(q, lang):
     return f"https://www.bing.com/news/search?q={quote_plus(q)}&format=rss&setlang={lang.split('-')[0]}"
 
 
+PAGE_MONTHS = {"січ": 1, "лют": 2, "бер": 3, "квіт": 4, "трав": 5, "черв": 6, "лип": 7, "серп": 8, "вер": 9, "жовт": 10,
+               "лист": 11, "груд": 12}
+
+
+def page_date(text):
+    """Дата в тексті посилання: «4 черв. 2025 16:25», «07/12/2026», «8 December 2026»."""
+    try:
+        m = re.search(r"\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b", text)
+        if m:
+            return dt.datetime(int(m.group(3)), int(m.group(2)), int(m.group(1)), 12, tzinfo=dt.timezone.utc)
+        m = re.search(r"\b(\d{1,2})\s+([А-Яа-яіїєґ]{3,5})\.?\s+(\d{4})\b", text)
+        if m:
+            mon = next((v for k, v in PAGE_MONTHS.items() if m.group(2).lower().startswith(k)), None)
+            if mon:
+                return dt.datetime(int(m.group(3)), mon, int(m.group(1)), 12, tzinfo=dt.timezone.utc)
+        m = re.search(r"\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\b", text)
+        if m:
+            return dt.datetime.strptime(" ".join(m.groups()), "%d %B %Y").replace(hour=12, tzinfo=dt.timezone.utc)
+    except Exception:
+        pass
+    return None
+
+
 def page_entries(url, pattern):
     """Сторінка новин без RSS: беремо посилання, адреса яких відповідає шаблону."""
     text = re.sub(r"<(script|style)\b.*?</\1>", " ", http_get(url).decode("utf-8", "replace"), flags=re.S | re.I)
@@ -108,11 +131,14 @@ def page_entries(url, pattern):
     for m in re.finditer(r"<a\b[^>]*?href=[\"']([^\"'#]+)[\"'][^>]*>(.*?)</a>", text, re.S | re.I):
         href = urljoin(url, html.unescape(m.group(1)).strip())
         title = clean(m.group(2))
+        when = page_date(title)
         title = re.sub(r"^\d{1,2}[ ./]\S{2,6}[ ./]\d{4}( \d{1,2}:\d{2})?\s+", "", title)      # дата на початку
         if href in seen or href.rstrip("/") == url.rstrip("/") or not re.search(pattern, href) or not 25 <= len(title) <= 300:
             continue
         seen.add(href)
-        out.append({"title": title, "url": href, "t": NOW, "pub": "", "desc": ""})
+        if when and (NOW - when).days > 7:        # закріплені старі новини не беремо
+            continue
+        out.append({"title": title, "url": href, "t": min(NOW, when) if when else NOW, "pub": "", "desc": ""})
     return out[:15]
 
 
