@@ -1115,7 +1115,7 @@ def read_articles(new):
         texts = list(pool.map(lambda i: article_text(i["url"]), todo))
     for i in todo:                                 # стаття насправді стара (сторінка новин без дат): зі стрічки прибираємо
         when = ARTICLE_DATES.get(i["url"])
-        if when and (NOW - when).days > 7:
+        if when and (NOW - when).days > max(7, i.get("keep", 0) // 24):
             i["_stale"] = 1
     pairs = [(i, t) for i, t in zip(todo, texts) if not i.get("_stale")]
     got = [(i, t) for i, t in pairs if t]
