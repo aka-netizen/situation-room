@@ -288,3 +288,23 @@ sources:
   - {n: "Forbes Україна", t: market, l: "uk", u: "page:https://forbes.ua/news", m: "/news/.", kind: press, f: pay}
   - {n: "Інтерфакс-Україна", t: regulation, l: "uk", u: "https://interfax.com.ua/news/last.rss", kind: press, f: pay}
   - {n: "Дебет-Кредит", t: regulation, l: "uk", u: "https://news.dtkt.ua/rss", kind: press, f: pay}
+
+  # ── Telegram-канали (адреси взято з офіційних сайтів; затверджено 12.12.2026)
+  - {n: "НБУ (Telegram)", t: regulation, l: "uk", u: "tg:nbu_ua", kind: primary}
+  - {n: "НБУ: Гаразд (Telegram)", t: fraud, l: "uk", u: "tg:harazd_nbu", kind: primary, f: pay}
+  - {n: "НБУ: Талан (Telegram)", t: regulation, l: "uk", u: "tg:talan_nbu", kind: primary, f: pay}
+  - {n: "Мінцифри (Telegram)", t: identity, l: "uk", u: "tg:mintsyfra", kind: primary, f: pay}
+  - {n: "Кіберполіція (Telegram)", t: lawenf, l: "uk", u: "tg:CyberpolUA", kind: primary}
+  - {n: "Національна поліція (Telegram)", t: lawenf, l: "uk", u: "tg:UA_National_Police", kind: primary, f: pay}
+  - {n: "БЕБ (Telegram)", t: lawenf, l: "uk", u: "tg:esbu_gov_ua", kind: primary, f: pay}
+  - {n: "НКЦПФР (Telegram)", t: crypto, l: "uk", u: "tg:nssmc_ukraine", kind: primary}
+  - {n: "Верховна Рада (Telegram)", t: regulation, l: "uk", u: "tg:verkhovnaradaukrainy", kind: primary, f: pay}
+  - {n: "Finance.ua (Telegram)", t: market, l: "uk", u: "tg:Finance_ukr", kind: press, f: pay}
+  - {n: "Мінфін, портал (Telegram)", t: market, l: "uk", u: "tg:Minfin_com_ua", kind: press, f: pay}
+  - {n: "Forbes Україна (Telegram)", t: market, l: "uk", u: "tg:Forbes_Ukraine_official", kind: press, f: pay}
+  - {n: "Mind (Telegram)", t: market, l: "uk", u: "tg:mindua", kind: press, f: pay}
+  - {n: "Інтерфакс-Україна (Telegram)", t: regulation, l: "uk", u: "tg:interfax_uk", kind: press, f: pay}
+  - {n: "LIGA.net (Telegram)", t: market, l: "uk", u: "tg:liganet", kind: press, f: pay}
+  - {n: "PaySpace Magazine (Telegram)", t: market, l: "uk", u: "tg:payspacemagazine", kind: press, f: pay}
+  - {n: "Fintech Insider (Telegram)", t: market, l: "uk", u: "tg:ftinsider", kind: press, f: pay}
+  - {n: "dev.ua (Telegram)", t: market, l: "uk", u: "tg:devukraine", kind: press, f: pay}
