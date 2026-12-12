@@ -1171,9 +1171,11 @@ def main():
             uid = hashlib.sha1(e["url"].split("#")[0].encode()).hexdigest()[:12]
             if uid in seen:
                 continue
+            if taken >= cap:                       # понад стелю: не позначаємо, візьмемо наступного запуску
+                continue
             seen[uid] = ts
             nt = norm_title(e["title"])
-            if nt in titles or taken >= cap:
+            if nt in titles:
                 continue
             titles.add(nt)
             taken += 1
@@ -1204,7 +1206,10 @@ def main():
             log(f"повторна обробка необроблених новин: {len(raw)}")
     fresh.sort(key=lambda i: i["t"], reverse=True)
     log(f"джерела відповіли: {ok}/{len(results)}; нових заголовків: {len(fresh)} (стеля на запуск: {MAX_NEW})")
-    fresh = fresh[:MAX_NEW if items else MAX_NEW * 3]      # перший запуск наповнює стрічку щедріше
+    limit = MAX_NEW if items else MAX_NEW * 3              # перший запуск наповнює стрічку щедріше
+    for late in fresh[limit:]:                             # що не вмістилося, лишається на наступний запуск
+        seen.pop(late["id"], None)
+    fresh = fresh[:limit]
 
     new = []
     known, seen_keys = [], set()
