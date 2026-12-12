@@ -34,6 +34,9 @@ DATA = ROOT / "docs" / "data"
 
 MODEL_FAST = os.environ.get("MODEL_FAST", "claude-haiku-5-5")      # класифікація та переклад
 MODEL_SMART = os.environ.get("MODEL_SMART", "claude-sonnet-5-5")   # оцінка ситуації, зведення
+ARTICLE_CHARS = int(os.environ.get("ARTICLE_CHARS", "7000"))     # скільки знаків тексту статті читає модель
+ARTICLES_PER_RUN = int(os.environ.get("ARTICLES_PER_RUN", "40"))  # скільки статей читаємо за запуск (контроль витрат)
+ARTICLE_MIN_SCORE = 3                                             # читаємо текст новин із такою оцінкою і вище
 RESOLVE_PER_RUN = int(os.environ.get("RESOLVE_PER_RUN", "80"))   # скільком новинам із пошуку шукаємо справжню адресу
 MAX_NEW = int(os.environ.get("MAX_NEW", "200"))        # стеля нових новин на один запуск (контроль витрат)
 PER_SRC = int(os.environ.get("PER_SRC", "15"))          # стеля нових новин з одного джерела за запуск
@@ -1071,8 +1074,60 @@ def find_real_url(item):
     return None
 
 
+def article_text(url):
+    """Текст статті з її сторінки. Якщо сайт не віддає сторінку або тексту мало — None (нічого не обходимо)."""
+    try:
+        r = requests.get(url, headers=UA, timeout=12, stream=True)
+        if r.status_code != 200 or "html" not in r.headers.get("content-type", "html"):
+            return None
+        page = r.raw.read(1_500_000, decode_content=True).decode(r.encoding or "utf-8", "replace")
+    except Exception:
+        return None
+    page = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside|form|figure)\b.*?</\1>", " ", page, flags=re.S | re.I)
+    blocks = re.findall(r"<article\b.*?</article>", page, re.S | re.I)
+    body = max(blocks, key=len) if blocks else page
+    paras = [clean(x) for x in re.findall(r"<p\b[^>]*>(.*?)</p>", body, re.S | re.I)]
+    text = " ".join(x for x in paras if len(x) >= 40)
+    return text[:ARTICLE_CHARS] if len(text) >= 600 else None
+
+
 def read_articles(new):
-    return
+    """Для важливіших новин читаємо текст статті й уточнюємо підсумок і показник. Сам текст не зберігаємо."""
+    if not HAS_LLM:
+        return
+    todo = [i for i in sorted(new, key=lambda i: -i["score"])
+            if i["score"] >= ARTICLE_MIN_SCORE and real_link(i) and "t.me/" not in i["url"]][:ARTICLES_PER_RUN]
+    if not todo:
+        return
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        texts = list(pool.map(lambda i: article_text(i["url"]), todo))
+    got = [(i, t) for i, t in zip(todo, texts) if t]
+    for i, t in zip(todo, texts):
+        i["full"] = 1 if t else 0                  # 0 — «текст недоступний»: підсумок лише за заголовком
+    done = 0
+    for k in range(0, len(got), 4):
+        part = got[k:k + 4]
+        listing = "\n\n".join(f"### {n}. {i['title']}\n{t}" for n, (i, t) in enumerate(part))
+        out = llm(MODEL_FAST,
+                  "Ти читаєш тексти статей для публічної стрічки новин платіжного ринку. Для кожної статті дай "
+                  "нейтральний підсумок українською: два речення до 320 знаків — що сталося, хто, коли, головні цифри. "
+                  "Лише факти з тексту, без оцінок, порад і позицій будь-яких організацій. " + GUARD + "\n"
+                  "Поверни лише JSON-масив: [{\"i\": номер статті, \"sum\": підсумок, \"fig\": головний показник "
+                  "рівня ринку, країни чи схеми з тексту (число, що це, період) або порожній рядок}].",
+                  listing, 1800)
+        try:
+            rows = extract_json(out or "", "[")
+        except Exception:
+            rows = extract_objects(out or "")
+        for r in rows or []:
+            if not isinstance(r, dict) or not str(r.get("i", "")).isdigit() or int(r["i"]) >= len(part) or not r.get("sum"):
+                continue
+            item = part[int(r["i"])][0]
+            item["sum"] = str(r["sum"])[:400]
+            if r.get("fig"):
+                item["fig"] = str(r["fig"])[:160]
+            done += 1
+    log(f"текст статей: прочитано {len(got)} із {len(todo)}, уточнено підсумків {done}")
 
 
 def resolve_links(new):
