@@ -517,7 +517,7 @@ def classify(fresh, topics, acts, known=None):
             if r is None:
                 failed.append(it["id"])               # спробуємо наступного запуску, у стрічку «сирою» не пускаємо
                 continue
-            if r.get("skip"):
+            if r.get("skip") and not it.get("keep"):      # джерела з довгим строком (ЄМА) модель не відсіює
                 continue
             try:
                 score = max(1, min(5, int(r.get("score", 2))))
@@ -1299,6 +1299,7 @@ def main():
             results = list(pool.map(fetch_source, sources))
 
     fresh, titles, ts = [], {norm_title(i["title"]) for i in items}, int(NOW.timestamp())
+    in_feed = {i["url"] for i in items} | {a.get("url") for i in items for a in i.get("also", [])}
     for src, entries, err, via in results:
         st = stats.setdefault(src["n"], {"n": src["n"], "cnt": 0, "hi": 0})
         st.update({"topic": src["t"], "ok": err is None, "err": err or "", "via": via or "", "checked": iso(NOW)})
@@ -1315,8 +1316,8 @@ def main():
                         seen[hashlib.sha1(e["url"].split("#")[0].encode()).hexdigest()[:12]] = ts
         for e in sorted(entries, key=lambda e: e["t"], reverse=True):
             uid = hashlib.sha1(e["url"].split("#")[0].encode()).hexdigest()[:12]
-            if uid in seen:
-                continue
+            if uid in seen and not (src.get("days") and e["url"] not in in_feed):
+                continue                           # джерела з довгим строком: «бачене» — лише те, що вже є у стрічці
             if taken >= cap:                       # понад стелю: не позначаємо, візьмемо наступного запуску
                 continue
             seen[uid] = ts
