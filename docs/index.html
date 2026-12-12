@@ -44,6 +44,7 @@ section{display:none}section.on{display:block}
 .tag.p{color:var(--acc);border-color:var(--acc)}.tag.e{color:var(--ok);border-color:var(--ok)}.tag.a{color:var(--hot);border-color:var(--hot)}.tag.f{color:var(--warn);border-color:var(--warn)}
 .val{font-size:26px;font-weight:700;line-height:1.15;margin-top:6px}.val small{font-size:13px;font-weight:400;color:var(--mut)}
 details{margin-top:8px}summary{cursor:pointer;color:var(--mut)}
+details.also{margin:0;display:inline-block}details.also[open]{display:block;flex-basis:100%}details.also a{color:var(--acc)}
 .mt button{font-size:12px;padding:1px 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
@@ -98,7 +99,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mut);text-transform:uppercase;l
 </main>
 <div class="toast" id="toast">Скопійовано в буфер</div>
 <script>
-const TABS=[["feed","Стрічка"],["assess","Оцінка ситуації"],["stats","Статистика"],["markets","Прогнози"],["reg","Регуляторика"],["weekly","Звіти й дайджест"],["archive","Архів"],["sources","Джерела"]];
+const TABS=[["feed","Стрічка"],["assess","Оцінка ситуації"],["stats","Статистика"],["markets","Прогнози"],["reg","Регуляторика"],["weekly","Тижневий огляд і звіти"],["archive","Архів"],["sources","Джерела"]];
 const S={lang:"uk",topic:"all",min:3,pay:false,fig:false,stats:null,q:"",meta:{topics:[]},items:[],assess:{},markets:[],reg:{acts:[],calendar:[]},weekly:null,sources:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -115,14 +116,14 @@ function itemHtml(i){
   return `<article class="it s${i.score}"><div class="sc" title="важливість">${i.score}</div><div>
   <a class="ti" href="${url(i.url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>
   ${i.sum?`<p class="sm">${esc(i.sum)}</p>`:""}${i.fig?`<p class="sm" style="color:var(--warn)">${esc(i.fig)}</p>`:""}
-  <div class="mt"><span>${esc(i.pub||i.src)}</span><span>${ago(i.t)}</span>${i.dup?`<span>ще джерел: ${i.dup}</span>`:""}
+  <div class="mt"><span>${esc(i.pub||i.src)}</span>${i.kind==="primary"?'<span class="tag e">першоджерело</span>':i.kind==="press"?'<span class="tag">преса</span>':""}<span>${ago(i.t)}</span>${i.also&&i.also.length?`<details class="also"><summary>ще джерел: ${i.also.length}</summary>${i.also.map(a=>`<a href="${url(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.pub)}</a>`).join(" · ")}</details>`:i.dup?`<span>ще джерел: ${i.dup}</span>`:""}
   <span class="tag">${esc(tname(i.topic))}</span>${i.pay?'<span class="tag p">платіжний ринок</span>':""}${i.eu?'<span class="tag e">євроінтеграція</span>':""}${i.stage?'<span class="tag a">зміна стадії</span>':""}${i.fig?'<span class="tag f">статистика</span>':""}
   <button data-draft="${esc(i.id)}">в чернетку</button></div></div></article>`;
 }
 function draft(id){
   const i=S.items.find(x=>x.id===id)||(S.arch||[]).find(x=>x.id===id);if(!i)return;
   const a=S.assess[i.topic];
-  copy(`${i.uk||i.title}\n\n${i.sum||""}\n\nДжерело: ${i.pub||i.src}, ${i.url}\nТема: ${tname(i.topic)}. Важливість: ${i.score}/5.`+(a&&a.payments?`\n\nКонтекст для платіжного ринку України: ${a.payments}`:"")+`\n\nМоя позиція: `);
+  copy(`${i.uk||i.title}\n\n${i.sum||""}\n\nДжерело: ${i.pub||i.src}, ${i.url}\nТема: ${tname(i.topic)}. Важливість: ${i.score}/5.`+(a&&a.payments?`\n\nКонтекст для платіжного ринку України: ${a.payments}`:""));
 }
 function renderFeed(){
   const cnt={};S.items.forEach(i=>{if(i.score>=S.min)cnt[i.topic]=(cnt[i.topic]||0)+1});
@@ -200,13 +201,13 @@ function renderWeekly(){
     dg=w.sections.map(s=>`<h4 style="margin-top:14px">${esc(s.title)}</h4><ul>`+s.items.map(it=>`<li style="margin-bottom:8px">${esc(it.text)}${it.refs&&it.refs.length?` <span class="sub">(${it.refs.map(link).join(", ")})</span>`:""}</li>`).join("")+"</ul>").join("")
       +(w.actions&&w.actions.length?`<h4 style="margin-top:14px">Що варто зробити</h4><ul>${w.actions.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:"");
   }else dg=`<pre>${esc(w.digest||"Матеріалів за тиждень недостатньо.")}</pre>`;
-  $("weeklyBox").innerHTML=`<h2>Дайджест для членів асоціації · чернетка · ${esc(w.week)} <button id="cpd" style="margin-left:8px">скопіювати текст</button></h2><div class="card">${dg}</div><pre id="dg" style="display:none">${esc(w.digest||"")}</pre>`
-  +`<h2>Аналітичні звіти</h2>`+(w.reports&&w.reports.length?w.reports.map(r=>`<div class="it"><div><a class="ti" href="${url(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.sum?`<p class="sm">${esc(r.sum)}</p>`:""}<div class="mt"><span>${esc(r.src)}</span><span>${day(r.t)}</span><span class="tag">${esc(tname(r.topic))}</span></div></div></div>`).join(""):'<div class="empty">За цей тиждень звітів і досліджень за темами асоціації не знайдено.</div>');
+  $("weeklyBox").innerHTML=`<h2>Тижневий огляд · ${esc(w.week)} <button id="cpd" style="margin-left:8px">скопіювати текст</button></h2><div class="card">${dg}</div><pre id="dg" style="display:none">${esc(w.digest||"")}</pre>`
+  +`<h2>Аналітичні звіти</h2>`+(w.reports&&w.reports.length?w.reports.map(r=>`<div class="it"><div><a class="ti" href="${url(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a>${r.sum?`<p class="sm">${esc(r.sum)}</p>`:""}<div class="mt"><span>${esc(r.src)}</span><span>${day(r.t)}</span><span class="tag">${esc(tname(r.topic))}</span></div></div></div>`).join(""):'<div class="empty">За цей тиждень звітів і досліджень за темами сайту не знайдено.</div>');
 }
 function renderSources(){
   const rows=[...S.sources].sort((a,b)=>(a.ok-b.ok)||((b.hi/(b.cnt||1))-(a.hi/(a.cnt||1)))||b.cnt-a.cnt),bad=rows.filter(r=>!r.ok).length;
   $("srcBox").innerHTML=`<div class="sub" style="margin-bottom:10px">Джерел: ${rows.length}. Не відповіли під час останньої перевірки: ${bad}. Частка 4–5 показує, наскільки джерело корисне; джерела з великою кількістю новин і нульовою часткою варто прибрати.</div>
-  <table><tr><th>Джерело</th><th class="hide-m">Тема</th><th>Новин</th><th>Частка 4–5</th><th class="hide-m">Канал</th></tr>`+rows.map(r=>`<tr><td><span class="dot ${r.ok?"":"bad"}"></span>${esc(r.n)}${r.ok?"":`<div class="sub">${esc(r.err)}</div>`}</td><td class="hide-m">${esc(tname(r.topic))}</td><td>${r.cnt}</td><td>${r.cnt?Math.round(r.hi/r.cnt*100)+"%":"—"}</td><td class="hide-m">${esc({rss:"RSS",gnews:"пошук новин",bing:"пошук новин (запасний)"}[r.via]||"—")}</td></tr>`).join("")+"</table>";
+  <table><tr><th>Джерело</th><th class="hide-m">Тема</th><th>Новин</th><th>Частка 4–5</th><th class="hide-m">Канал</th></tr>`+rows.map(r=>`<tr><td><span class="dot ${r.ok?"":"bad"}"></span>${esc(r.n)}${r.ok?"":`<div class="sub">${esc(r.err)}</div>`}</td><td class="hide-m">${esc(tname(r.topic))}</td><td>${r.cnt}</td><td>${r.cnt?Math.round(r.hi/r.cnt*100)+"%":"—"}</td><td class="hide-m">${esc({rss:"RSS",page:"сторінка новин",tg:"Telegram",gnews:"пошук новин",bing:"пошук новин (запасний)"}[r.via]||"—")}</td></tr>`).join("")+"</table>";
 }
 function renderAll(){
   const m=S.meta;$("upd").textContent=m.updated?`оновлено ${ago(m.updated)} · джерел ${m.ok??"?"}/${m.sources??"?"}${m.llm===false?" · спрощений режим без моделі":""}`:"даних ще немає: дочекайтеся першого запуску";

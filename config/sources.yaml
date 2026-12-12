@@ -1,10 +1,14 @@
 # Джерела. Один рядок = одне джерело.
 #   n — назва (унікальна), t — тема за замовчуванням (модель може перевизначити)
 #   l — мова джерела: uk, en, de, fr, es, it, pt, pt-BR, nl, sv, no, da, pl, el (заголовки перекладає модель)
-#   u — одне з трьох:  повна адреса RSS  |  домен (новини сайту беруться через пошук новин)  |  "q:пошуковий запит"
-#   k: report — джерело аналітики; його матеріали потрапляють у щотижневий огляд звітів
-#   d — домен для запасного пошуку, якщо RSS лежить на іншому хості
-# Іноземні джерела взято з реєстру джерел проєкту A2A (досьє країн): оператори схем, центральні банки, асоціації, галузеві ЗМІ.
+#   u — одне з п'яти:
+#       повна адреса RSS
+#       домен (новини сайту беруться через пошук новин)
+#       "q:пошуковий запит"
+#       "page:адреса сторінки новин" разом із m — шаблоном адрес статей (для сайтів без RSS)
+#       "tg:назва_каналу" — публічна сторінка Telegram-каналу t.me/s/<канал>
+#   kind — primary (першоджерело: держава, регулятор, оператор, банк, компанія) або press (преса)
+#   k: report — джерело аналітики; d — домен для запасного пошуку
 # Стан кожного джерела видно на вкладці «Джерела».
 sources:
   # ── A2A: національні схеми
@@ -13,28 +17,28 @@ sources:
   - {n: "Request to Pay", t: a2a, l: "en", u: "q:request to pay scheme"}
   - {n: "EuroPA / EMPSA", t: a2a, l: "en", u: "q:EuroPA mobile payment alliance interoperability"}
   - {n: "Платежі з рахунку (Україна)", t: a2a, l: "uk", u: "q:переказ з рахунку на рахунок банки IBAN"}
-  - {n: "Finextra", t: a2a, l: "en", u: "https://www.finextra.com/rss/headlines.aspx"}
-  - {n: "The Paypers", t: a2a, l: "en", u: "thepaypers.com"}
-  - {n: "PYMNTS", t: a2a, l: "en", u: "https://www.pymnts.com/feed/"}
-  - {n: "Payments Dive", t: a2a, l: "en", u: "paymentsdive.com"}
-  - {n: "Payments Cards & Mobile", t: a2a, l: "en", u: "paymentscardsandmobile.com"}
-  - {n: "Electronic Payments International", t: a2a, l: "en", u: "electronicpaymentsinternational.com"}
-  - {n: "Swish", t: a2a, l: "sv", u: "swish.nu"}
-  - {n: "BLIK", t: a2a, l: "pl", u: "blik.com"}
-  - {n: "KIR (Польща)", t: a2a, l: "pl", u: "kir.pl"}
-  - {n: "Bizum", t: a2a, l: "es", u: "bizum.com"}
-  - {n: "Redsys", t: a2a, l: "es", u: "redsys.es"}
-  - {n: "iDEAL", t: a2a, l: "nl", u: "ideal.nl"}
-  - {n: "EPI / Wero", t: a2a, l: "en", u: "epicompany.eu"}
-  - {n: "MB WAY", t: a2a, l: "pt", u: "mbway.pt"}
-  - {n: "SIBS", t: a2a, l: "pt", u: "sibs.com"}
-  - {n: "DIAS / IRIS", t: a2a, l: "el", u: "dias.com.gr"}
-  - {n: "Bancomat", t: a2a, l: "it", u: "bancomat.it"}
-  - {n: "TWINT", t: a2a, l: "de", u: "twint.ch"}
-  - {n: "SIX", t: a2a, l: "en", u: "six-group.com"}
-  - {n: "Vipps MobilePay", t: a2a, l: "en", u: "vippsmobilepay.com"}
-  - {n: "MobilePay", t: a2a, l: "da", u: "mobilepay.dk"}
-  - {n: "Bits (Норвегія)", t: a2a, l: "no", u: "bits.no"}
+  - {n: "Finextra", t: a2a, l: "en", u: "https://www.finextra.com/rss/headlines.aspx", kind: press}
+  - {n: "The Paypers", t: a2a, l: "en", u: "thepaypers.com", kind: press}
+  - {n: "PYMNTS", t: a2a, l: "en", u: "https://www.pymnts.com/feed/", kind: press}
+  - {n: "Payments Dive", t: a2a, l: "en", u: "paymentsdive.com", kind: press}
+  - {n: "Payments Cards & Mobile", t: a2a, l: "en", u: "paymentscardsandmobile.com", kind: press}
+  - {n: "Electronic Payments International", t: a2a, l: "en", u: "electronicpaymentsinternational.com", kind: press}
+  - {n: "Swish", t: a2a, l: "sv", u: "swish.nu", kind: primary}
+  - {n: "BLIK", t: a2a, l: "pl", u: "blik.com", kind: primary}
+  - {n: "KIR (Польща)", t: a2a, l: "pl", u: "page:https://www.kir.pl/o-nas/aktualnosci", m: "/aktualnosci/.", kind: primary}
+  - {n: "Bizum", t: a2a, l: "es", u: "bizum.com", kind: primary}
+  - {n: "Redsys", t: a2a, l: "es", u: "redsys.es", kind: primary}
+  - {n: "iDEAL", t: a2a, l: "nl", u: "ideal.nl", kind: primary}
+  - {n: "EPI / Wero", t: a2a, l: "en", u: "epicompany.eu", kind: primary}
+  - {n: "MB WAY", t: a2a, l: "pt", u: "https://www.mbway.pt/feed/", kind: primary}
+  - {n: "SIBS", t: a2a, l: "pt", u: "sibs.com", kind: primary}
+  - {n: "DIAS / IRIS", t: a2a, l: "el", u: "dias.com.gr", kind: primary}
+  - {n: "Bancomat", t: a2a, l: "it", u: "bancomat.it", kind: primary}
+  - {n: "TWINT", t: a2a, l: "de", u: "twint.ch", kind: primary}
+  - {n: "SIX", t: a2a, l: "en", u: "https://www.six-group.com/en/newsroom/media-releases.rss.xml", kind: primary}
+  - {n: "Vipps MobilePay", t: a2a, l: "en", u: "page:https://vippsmobilepay.com/news", m: "/news/.", kind: primary}
+  - {n: "MobilePay", t: a2a, l: "da", u: "mobilepay.dk", kind: primary}
+  - {n: "Bits (Норвегія)", t: a2a, l: "no", u: "bits.no", kind: primary}
   - {n: "Swish: новини", t: a2a, l: "en", u: "q:Swish Sweden payments"}
   - {n: "BLIK: новини", t: a2a, l: "en", u: "q:BLIK payments"}
   - {n: "Bizum: новини", t: a2a, l: "en", u: "q:Bizum payments"}
@@ -62,51 +66,51 @@ sources:
   - {n: "HDE (торгівля Німеччини)", t: a2a, l: "de", u: "q:site:einzelhandel.de Zahlung"}
   - {n: "Consumentenbond", t: a2a, l: "nl", u: "q:site:consumentenbond.nl betalen"}
   - {n: "DECO Proteste", t: a2a, l: "pt", u: "q:site:deco.proteste.pt pagamentos"}
-  - {n: "AziendaBanca", t: a2a, l: "it", u: "https://www.aziendabanca.it/feedrss/notizie"}
-  - {n: "Pagamenti Digitali", t: a2a, l: "it", u: "pagamentidigitali.it"}
-  - {n: "Banken.nl", t: a2a, l: "nl", u: "https://www.banken.nl/rss/banken_rssfeed.xml"}
-  - {n: "Twinkle Magazine", t: a2a, l: "nl", u: "https://twinklemagazine.nl/rss/rss.xml"}
-  - {n: "IT-Finanzmagazin", t: a2a, l: "de", u: "it-finanzmagazin.de"}
-  - {n: "Cashless.pl", t: a2a, l: "pl", u: "cashless.pl"}
-  - {n: "Bank.pl", t: a2a, l: "pl", u: "q:site:bank.pl płatności"}
-  - {n: "Finews.ch", t: a2a, l: "de", u: "q:site:finews.ch TWINT OR Zahlungsverkehr"}
-  - {n: "Moneycab", t: a2a, l: "de", u: "q:site:moneycab.com TWINT OR Zahlung"}
-  - {n: "Fintechnews.ch", t: a2a, l: "en", u: "fintechnews.ch"}
-  - {n: "ECO (Португалія)", t: a2a, l: "pt", u: "q:site:eco.sapo.pt MB WAY OR pagamentos"}
-  - {n: "Powergame (Греція)", t: a2a, l: "el", u: "q:site:powergame.gr IRIS"}
-  - {n: "Realtid (Швеція)", t: a2a, l: "sv", u: "q:site:realtid.se Swish OR betalningar"}
-  - {n: "Finsiders Brasil", t: a2a, l: "pt-BR", u: "finsidersbrasil.com.br"}
-  - {n: "MediaNama", t: a2a, l: "en", u: "q:site:medianama.com UPI"}
+  - {n: "AziendaBanca", t: a2a, l: "it", u: "https://www.aziendabanca.it/feedrss/notizie", kind: press}
+  - {n: "Pagamenti Digitali", t: a2a, l: "it", u: "pagamentidigitali.it", kind: press}
+  - {n: "Banken.nl", t: a2a, l: "nl", u: "https://www.banken.nl/rss/banken_rssfeed.xml", kind: press}
+  - {n: "Twinkle Magazine", t: a2a, l: "nl", u: "https://twinklemagazine.nl/rss/rss.xml", kind: press}
+  - {n: "IT-Finanzmagazin", t: a2a, l: "de", u: "it-finanzmagazin.de", kind: press}
+  - {n: "Cashless.pl", t: a2a, l: "pl", u: "cashless.pl", kind: press}
+  - {n: "Bank.pl", t: a2a, l: "pl", u: "q:site:bank.pl płatności", kind: press}
+  - {n: "Finews.ch", t: a2a, l: "de", u: "q:site:finews.ch TWINT OR Zahlungsverkehr", kind: press}
+  - {n: "Moneycab", t: a2a, l: "de", u: "q:site:moneycab.com TWINT OR Zahlung", kind: press}
+  - {n: "Fintechnews.ch", t: a2a, l: "en", u: "fintechnews.ch", kind: press}
+  - {n: "ECO (Португалія)", t: a2a, l: "pt", u: "q:site:eco.sapo.pt MB WAY OR pagamentos", kind: press}
+  - {n: "Powergame (Греція)", t: a2a, l: "el", u: "q:site:powergame.gr IRIS", kind: press}
+  - {n: "Realtid (Швеція)", t: a2a, l: "sv", u: "q:site:realtid.se Swish OR betalningar", kind: press}
+  - {n: "Finsiders Brasil", t: a2a, l: "pt-BR", u: "finsidersbrasil.com.br", kind: press}
+  - {n: "MediaNama", t: a2a, l: "en", u: "q:site:medianama.com UPI", kind: press}
   # ── Миттєві платежі та інфраструктура
   - {n: "Миттєві платежі (ЄС)", t: instant, l: "en", u: "q:instant payments SEPA"}
   - {n: "FedNow / RTP", t: instant, l: "en", u: "q:FedNow RTP instant payments"}
   - {n: "Verification of Payee", t: instant, l: "en", u: "q:verification of payee"}
   - {n: "Миттєві платежі (Україна)", t: instant, l: "uk", u: "q:миттєві платежі НБУ"}
-  - {n: "ЄЦБ", t: instant, l: "en", u: "https://www.ecb.europa.eu/rss/press.html"}
-  - {n: "EPC", t: instant, l: "en", u: "europeanpaymentscouncil.eu", k: report}
+  - {n: "ЄЦБ", t: instant, l: "en", u: "https://www.ecb.europa.eu/rss/press.html", kind: primary}
+  - {n: "EPC", t: instant, l: "en", u: "page:https://www.europeanpaymentscouncil.eu/news-insights", m: "/news-insights/(news|insight)/.", k: report, kind: primary}
   - {n: "BIS", t: instant, l: "en", u: "q:BIS CPMI payments", k: report}
-  - {n: "Riksbank", t: instant, l: "sv", u: "q:site:riksbank.se betalningar", k: report}
+  - {n: "Riksbank", t: instant, l: "sv", u: "q:site:riksbank.se betalningar", k: report, kind: primary}
   - {n: "Riksbank (англ.)", t: instant, l: "en", u: "q:Riksbank payments report"}
-  - {n: "DNB (Нідерланди)", t: instant, l: "nl", u: "q:site:dnb.nl betalingsverkeer", k: report}
+  - {n: "DNB (Нідерланди)", t: instant, l: "nl", u: "q:site:dnb.nl betalingsverkeer", k: report, kind: primary}
   - {n: "Банк Греції", t: instant, l: "el", u: "q:site:bankofgreece.gr πληρωμές"}
-  - {n: "Банк Іспанії", t: instant, l: "es", u: "q:site:bde.es pagos"}
-  - {n: "Банк Франції", t: instant, l: "fr", u: "q:site:banque-france.fr paiements"}
-  - {n: "Бундесбанк", t: instant, l: "de", u: "q:site:bundesbank.de Zahlungsverkehr", k: report}
-  - {n: "Банк Італії", t: instant, l: "it", u: "q:site:bancaditalia.it pagamenti"}
-  - {n: "Банк Португалії", t: instant, l: "pt", u: "q:site:bportugal.pt pagamentos"}
-  - {n: "Norges Bank", t: instant, l: "no", u: "q:site:norges-bank.no betaling"}
-  - {n: "Нацбанк Данії", t: instant, l: "da", u: "q:site:nationalbanken.dk betalinger"}
-  - {n: "NBP (Польща)", t: instant, l: "pl", u: "q:site:nbp.pl płatności"}
-  - {n: "SNB (Швейцарія)", t: instant, l: "de", u: "q:site:snb.ch Zahlungsverkehr"}
-  - {n: "Центробанк Бразилії", t: instant, l: "pt-BR", u: "q:site:bcb.gov.br Pix"}
+  - {n: "Банк Іспанії", t: instant, l: "es", u: "q:site:bde.es pagos", kind: primary}
+  - {n: "Банк Франції", t: instant, l: "fr", u: "q:site:banque-france.fr paiements", kind: primary}
+  - {n: "Бундесбанк", t: instant, l: "de", u: "q:site:bundesbank.de Zahlungsverkehr", k: report, kind: primary}
+  - {n: "Банк Італії", t: instant, l: "it", u: "q:site:bancaditalia.it pagamenti", kind: primary}
+  - {n: "Банк Португалії", t: instant, l: "pt", u: "q:site:bportugal.pt pagamentos", kind: primary}
+  - {n: "Norges Bank", t: instant, l: "no", u: "q:site:norges-bank.no betaling", kind: primary}
+  - {n: "Нацбанк Данії", t: instant, l: "da", u: "q:site:nationalbanken.dk betalinger", kind: primary}
+  - {n: "NBP (Польща)", t: instant, l: "pl", u: "q:site:nbp.pl płatności", kind: primary}
+  - {n: "SNB (Швейцарія)", t: instant, l: "de", u: "q:site:snb.ch Zahlungsverkehr", kind: primary}
+  - {n: "Центробанк Бразилії", t: instant, l: "pt-BR", u: "q:site:bcb.gov.br Pix", kind: primary}
   - {n: "RBI (Індія)", t: instant, l: "en", u: "q:RBI digital payments UPI"}
-  - {n: "KNF (Польща)", t: instant, l: "pl", u: "q:site:knf.gov.pl płatności"}
-  - {n: "FINMA", t: instant, l: "de", u: "finma.ch"}
-  - {n: "Finansinspektionen (Швеція)", t: instant, l: "sv", u: "q:site:fi.se betalningar"}
-  - {n: "Finanstilsynet (Данія)", t: instant, l: "da", u: "q:site:finanstilsynet.dk betalinger"}
-  - {n: "Finanstilsynet (Норвегія)", t: instant, l: "no", u: "q:site:finanstilsynet.no betaling"}
+  - {n: "KNF (Польща)", t: instant, l: "pl", u: "q:site:knf.gov.pl płatności", kind: primary}
+  - {n: "FINMA", t: instant, l: "de", u: "finma.ch", kind: primary}
+  - {n: "Finansinspektionen (Швеція)", t: instant, l: "sv", u: "q:site:fi.se betalningar", kind: primary}
+  - {n: "Finanstilsynet (Данія)", t: instant, l: "da", u: "q:site:finanstilsynet.dk betalinger", kind: primary}
+  - {n: "Finanstilsynet (Норвегія)", t: instant, l: "no", u: "q:site:finanstilsynet.no betaling", kind: primary}
   # ── Open banking і відкриті фінанси
-  - {n: "Open Banking Expo", t: openbanking, l: "en", u: "openbankingexpo.com"}
+  - {n: "Open Banking Expo", t: openbanking, l: "en", u: "page:https://www.openbankingexpo.com/news/", m: "/news/.", kind: press}
   - {n: "Konsentus", t: openbanking, l: "en", u: "konsentus.com", k: report}
   - {n: "Open banking (світ)", t: openbanking, l: "en", u: "q:open banking"}
   - {n: "Open finance", t: openbanking, l: "en", u: "q:open finance regulation"}
@@ -116,39 +120,41 @@ sources:
   - {n: "VRP", t: openbanking, l: "en", u: "q:variable recurring payments"}
   - {n: "Відкритий банкінг (Україна)", t: openbanking, l: "uk", u: "q:відкритий банкінг"}
   - {n: "Відкриті фінанси (Україна)", t: openbanking, l: "uk", u: "q:відкриті фінанси НБУ"}
-  - {n: "Berlin Group", t: openbanking, l: "en", u: "berlin-group.org"}
-  - {n: "Open Banking Ltd", t: openbanking, l: "en", u: "openbanking.org.uk"}
+  - {n: "Berlin Group", t: openbanking, l: "en", u: "https://berlin-group.org/news/feed/", kind: primary}
+  - {n: "Open Banking Ltd", t: openbanking, l: "en", u: "https://www.openbanking.org.uk/feed/", kind: primary}
   - {n: "Open Banking Tracker", t: openbanking, l: "en", u: "openbankingtracker.com", k: report}
   - {n: "Sahamati (Індія)", t: openbanking, l: "en", u: "sahamati.org.in"}
   - {n: "Open Finance Brasil", t: openbanking, l: "pt-BR", u: "q:Open Finance Brasil"}
   - {n: "PolishAPI", t: openbanking, l: "pl", u: "polishapi.org"}
   - {n: "Swiss Fintech Innovations", t: openbanking, l: "de", u: "swissfintechinnovations.ch"}
-  - {n: "EBA", t: openbanking, l: "en", u: "https://www.eba.europa.eu/news-press/news/rss.xml", k: report}
+  - {n: "EBA", t: openbanking, l: "en", u: "https://www.eba.europa.eu/news-press/news/rss.xml", k: report, kind: primary}
   - {n: "Open banking (Німеччина)", t: openbanking, l: "de", u: "q:Open Banking PSD2 Schnittstelle"}
   - {n: "Open banking (Іспанія)", t: openbanking, l: "es", u: "q:open banking PSD2 bancos"}
   - {n: "Open banking (Італія)", t: openbanking, l: "it", u: "q:open banking PSD2 banche"}
   - {n: "Open banking (Скандинавія)", t: openbanking, l: "en", u: "q:open banking Nordics Sweden Norway Denmark"}
   # ── Регулювання платіжного ринку України
-  - {n: "НБУ", t: regulation, l: "uk", u: "bank.gov.ua"}
+  - {n: "НБУ", t: regulation, l: "uk", u: "page:https://bank.gov.ua/ua/news/all", m: "/ua/news/all/.", kind: primary}
   - {n: "Комітет ВРУ з фінансів", t: regulation, l: "uk", u: "q:Комітет з питань фінансів податкової та митної політики"}
   - {n: "Законопроєкти: платежі", t: regulation, l: "uk", u: "q:законопроєкт платіжні послуги банки Рада"}
   - {n: "НБУ: платіжний ринок", t: regulation, l: "uk", u: "q:НБУ постанова платіжні операції"}
   - {n: "НБУ: нагляд за небанками", t: regulation, l: "uk", u: "q:НБУ платіжні установи ліцензія штраф"}
   - {n: "Фінмоніторинг", t: regulation, l: "uk", u: "q:фінансовий моніторинг НБУ"}
-  - {n: "PaySpace Magazine", t: regulation, l: "uk", u: "psm7.com"}
-  - {n: "Мінфін (портал)", t: regulation, l: "uk", u: "minfin.com.ua"}
-  - {n: "Finance.ua", t: regulation, l: "uk", u: "news.finance.ua"}
-  - {n: "LIGA.net Фінанси", t: regulation, l: "uk", u: "finance.liga.net"}
-  - {n: "Фінклуб", t: regulation, l: "uk", u: "finclub.net"}
+  - {n: "PaySpace Magazine", t: regulation, l: "uk", u: "psm7.com", kind: press}
+  - {n: "Мінфін (портал)", t: regulation, l: "uk", u: "minfin.com.ua", kind: press}
+  - {n: "Finance.ua", t: regulation, l: "uk", u: "news.finance.ua", kind: press}
+  - {n: "LIGA.net Фінанси", t: regulation, l: "uk", u: "finance.liga.net", kind: press}
+  - {n: "Фінклуб", t: regulation, l: "uk", u: "finclub.net", kind: press}
   - {n: "НАБУ (асоціація)", t: regulation, l: "uk", u: "nabu.ua"}
   - {n: "АУБ", t: regulation, l: "uk", u: "aub.org.ua"}
   - {n: "ЄМА", t: regulation, l: "uk", u: "ema.com.ua"}
-  - {n: "Mind.ua", t: regulation, l: "uk", u: "q:site:mind.ua банки платежі НБУ"}
-  - {n: "Інтерфакс-Україна", t: regulation, l: "uk", u: "q:site:interfax.com.ua НБУ платіжні"}
+  - {n: "Mind.ua", t: regulation, l: "uk", u: "q:site:mind.ua банки платежі НБУ", kind: press}
+  - {n: "Інтерфакс-Україна", t: regulation, l: "uk", u: "q:site:interfax.com.ua НБУ платіжні", kind: press}
+  - {n: "НБУ: платіжна статистика й оверсайт", t: regulation, l: "uk", u: "q:site:bank.gov.ua платіжні системи оверсайт статистика", kind: primary}
+  - {n: "Законопроєкти: фінансові послуги", t: regulation, l: "uk", u: "q:законопроєкт фінансові послуги Верховна Рада зареєстровано"}
   # ── Євроінтеграція та право ЄС
-  - {n: "Єврокомісія: фінанси", t: eu, l: "en", u: "finance.ec.europa.eu"}
-  - {n: "AMLA", t: eu, l: "en", u: "amla.europa.eu"}
-  - {n: "FATF", t: eu, l: "en", u: "fatf-gafi.org", k: report}
+  - {n: "Єврокомісія: фінанси", t: eu, l: "en", u: "finance.ec.europa.eu", kind: primary}
+  - {n: "AMLA", t: eu, l: "en", u: "amla.europa.eu", kind: primary}
+  - {n: "FATF", t: eu, l: "en", u: "fatf-gafi.org", k: report, kind: primary}
   - {n: "PSD3 / PSR", t: eu, l: "en", u: "q:PSD3 PSR"}
   - {n: "Цифрове євро", t: eu, l: "en", u: "q:digital euro ECB"}
   - {n: "AML-пакет ЄС", t: eu, l: "en", u: "q:AMLR anti-money laundering regulation EU"}
@@ -162,15 +168,15 @@ sources:
   - {n: "Комісії платіжних схем", t: cards, l: "en", u: "q:card scheme fees merchants"}
   - {n: "Visa", t: cards, l: "en", u: "q:Visa announces payments"}
   - {n: "Mastercard", t: cards, l: "en", u: "q:Mastercard announces payments"}
-  - {n: "Payments Journal", t: cards, l: "en", u: "paymentsjournal.com"}
+  - {n: "Payments Journal", t: cards, l: "en", u: "paymentsjournal.com", kind: press}
   - {n: "Інтерчейндж (Україна)", t: cards, l: "uk", u: "q:інтерчейндж"}
   - {n: "Еквайринг (Україна)", t: cards, l: "uk", u: "q:еквайринг комісія"}
   - {n: "Безготівкові розрахунки (Україна)", t: cards, l: "uk", u: "q:безготівкові операції картки НБУ статистика"}
-  - {n: "Конкурентний орган Греції", t: cards, l: "el", u: "epant.gr"}
-  - {n: "Bundeskartellamt", t: cards, l: "de", u: "q:site:bundeskartellamt.de Zahlung"}
-  - {n: "Конкурентний орган Португалії", t: cards, l: "pt", u: "q:site:concorrencia.pt pagamentos"}
-  - {n: "Konkurransetilsynet (Норвегія)", t: cards, l: "no", u: "q:site:konkurransetilsynet.no betaling"}
-  - {n: "ACM (Нідерланди)", t: cards, l: "nl", u: "q:site:acm.nl betalen"}
+  - {n: "Конкурентний орган Греції", t: cards, l: "el", u: "epant.gr", kind: primary}
+  - {n: "Bundeskartellamt", t: cards, l: "de", u: "q:site:bundeskartellamt.de Zahlung", kind: primary}
+  - {n: "Конкурентний орган Португалії", t: cards, l: "pt", u: "q:site:concorrencia.pt pagamentos", kind: primary}
+  - {n: "Konkurransetilsynet (Норвегія)", t: cards, l: "no", u: "q:site:konkurransetilsynet.no betaling", kind: primary}
+  - {n: "ACM (Нідерланди)", t: cards, l: "nl", u: "q:site:acm.nl betalen", kind: primary}
   # ── Віртуальні активи та цифрові валюти
   - {n: "MiCA", t: crypto, l: "en", u: "q:MiCA crypto regulation"}
   - {n: "Стейблкоїни", t: crypto, l: "en", u: "q:stablecoin regulation"}
@@ -178,20 +184,18 @@ sources:
   - {n: "Криптоплатформи: ліцензії", t: crypto, l: "en", u: "q:crypto exchange license enforcement"}
   - {n: "Chainalysis", t: crypto, l: "en", u: "chainalysis.com", k: report}
   - {n: "Віртуальні активи (Україна)", t: crypto, l: "uk", u: "q:віртуальні активи законопроєкт"}
-  - {n: "НКЦПФР", t: crypto, l: "uk", u: "nssmc.gov.ua"}
+  - {n: "НКЦПФР", t: crypto, l: "uk", u: "nssmc.gov.ua", kind: primary}
+  - {n: "Законопроєкти: віртуальні активи", t: crypto, l: "uk", u: "q:законопроєкт віртуальні активи Верховна Рада"}
   # ── Учасники ринку
-  - {n: "Банки України: сервіси", t: market, l: "uk", u: "q:банк запустив сервіс клієнти застосунок"}
   - {n: "Фінтех України", t: market, l: "uk", u: "q:фінтех Україна"}
-  - {n: "Необанки", t: market, l: "uk", u: "q:monobank OR Приват24 OR NovaPay"}
-  - {n: "Тарифи банків", t: market, l: "uk", u: "q:банк тарифи комісія картки зміни"}
-  - {n: "Fintech Futures", t: market, l: "en", u: "fintechfutures.com"}
+  - {n: "Fintech Futures", t: market, l: "en", u: "fintechfutures.com", kind: press}
   - {n: "Європейський фінтех", t: market, l: "en", u: "q:European fintech neobank payments"}
-  - {n: "FF News", t: market, l: "en", u: "ffnews.com"}
-  - {n: "Forbes Україна", t: market, l: "uk", u: "q:site:forbes.ua банк OR фінтех OR платежі"}
-  - {n: "Fintech Insider", t: market, l: "uk", u: "fintechinsider.com.ua"}
+  - {n: "FF News", t: market, l: "en", u: "ffnews.com", kind: press}
+  - {n: "Forbes Україна", t: market, l: "uk", u: "q:site:forbes.ua банк OR фінтех OR платежі", kind: press}
+  - {n: "Fintech Insider", t: market, l: "uk", u: "fintechinsider.com.ua", kind: press}
   # ── Платіжне шахрайство
   - {n: "UK Finance", t: fraud, l: "en", u: "ukfinance.org.uk", k: report}
-  - {n: "PSR (Велика Британія)", t: fraud, l: "en", u: "psr.org.uk", k: report}
+  - {n: "PSR (Велика Британія)", t: fraud, l: "en", u: "psr.org.uk", k: report, kind: primary}
   - {n: "Global Anti-Scam Alliance", t: fraud, l: "en", u: "gasa.org", k: report}
   - {n: "APP-шахрайство", t: fraud, l: "en", u: "q:APP fraud reimbursement"}
   - {n: "Платіжне шахрайство (світ)", t: fraud, l: "en", u: "q:payment fraud banks report"}
@@ -199,9 +203,9 @@ sources:
   - {n: "Інвестиційне шахрайство", t: fraud, l: "en", u: "q:investment scam romance scam banks"}
   - {n: "Банкоматне шахрайство", t: fraud, l: "en", u: "q:ATM fraud skimming jackpotting"}
   - {n: "Відповідальність банків за шахрайство", t: fraud, l: "en", u: "q:bank liability scam victims refund ruling"}
-  - {n: "Krebs on Security", t: fraud, l: "en", u: "https://krebsonsecurity.com/feed/"}
-  - {n: "BleepingComputer", t: fraud, l: "en", u: "https://www.bleepingcomputer.com/feed/"}
-  - {n: "The Record", t: fraud, l: "en", u: "https://therecord.media/feed"}
+  - {n: "Krebs on Security", t: fraud, l: "en", u: "https://krebsonsecurity.com/feed/", kind: press}
+  - {n: "BleepingComputer", t: fraud, l: "en", u: "https://www.bleepingcomputer.com/feed/", kind: press}
+  - {n: "The Record", t: fraud, l: "en", u: "https://therecord.media/feed", kind: press}
   - {n: "Платіжне шахрайство (Україна)", t: fraud, l: "uk", u: "q:платіжне шахрайство"}
   - {n: "Шахраї та картки", t: fraud, l: "uk", u: "q:шахраї банківські картки"}
   - {n: "Фішинг (Україна)", t: fraud, l: "uk", u: "q:фішинг шахрайські сайти банк"}
@@ -210,7 +214,7 @@ sources:
   - {n: "SIM swap", t: fraud, l: "en", u: "q:SIM swap fraud"}
   - {n: "Оператори та скам (світ)", t: fraud, l: "en", u: "q:telecom operators scam calls regulation"}
   - {n: "Підміна номера (Україна)", t: fraud, l: "uk", u: "q:підміна номера шахраї дзвінки"}
-  - {n: "НКЕК", t: fraud, l: "uk", u: "nkek.gov.ua"}
+  - {n: "НКЕК", t: fraud, l: "uk", u: "nkek.gov.ua", kind: primary}
   - {n: "Фінграмотність (Україна)", t: fraud, l: "uk", u: "q:фінансова грамотність"}
   - {n: "Пенсіонери та шахраї", t: fraud, l: "uk", u: "q:пенсіонери шахраї як вберегтися"}
   # ── Дропи та нелегальний гральний бізнес
@@ -226,6 +230,8 @@ sources:
   - {n: "Нелегальні казино (Україна)", t: drops, l: "uk", u: "q:нелегальні онлайн-казино"}
   - {n: "PlayCity", t: drops, l: "uk", u: "q:PlayCity азартні ігри"}
   - {n: "Азартні ігри та платежі", t: drops, l: "uk", u: "q:азартні ігри банки перекази міскодинг"}
+  - {n: "Рекомендації НБУ щодо платіжних сторінок нелегальних платформ", t: drops, l: "uk", u: "q:НБУ рекомендації платіжні сторінки нелегальні гральні платформи банки"}
+  - {n: "Банки й нелегальний гральний бізнес", t: drops, l: "uk", u: "q:банки блокують платежі нелегальні казино міскодинг"}
   # ── Автентифікація та ідентифікація
   - {n: "SCA", t: identity, l: "en", u: "q:strong customer authentication"}
   - {n: "EU Digital Identity Wallet", t: identity, l: "en", u: "q:EU digital identity wallet eIDAS"}
@@ -236,16 +242,30 @@ sources:
   - {n: "Дія", t: identity, l: "uk", u: "q:Дія банки верифікація документи"}
   - {n: "Підроблені документи (Україна)", t: identity, l: "uk", u: "q:підроблені документи банк кредит шахраї"}
   # ── Правоохоронці та кіберзлочинність
-  - {n: "Europol", t: lawenf, l: "en", u: "europol.europa.eu", k: report}
-  - {n: "Eurojust", t: lawenf, l: "en", u: "eurojust.europa.eu"}
-  - {n: "Interpol", t: lawenf, l: "en", u: "interpol.int"}
+  - {n: "Europol", t: lawenf, l: "en", u: "europol.europa.eu", k: report, kind: primary}
+  - {n: "Eurojust", t: lawenf, l: "en", u: "eurojust.europa.eu", kind: primary}
+  - {n: "Interpol", t: lawenf, l: "en", u: "interpol.int", kind: primary}
   - {n: "EAST", t: lawenf, l: "en", u: "association-secure-transactions.eu", k: report}
-  - {n: "ENISA", t: lawenf, l: "en", u: "enisa.europa.eu", k: report}
+  - {n: "ENISA", t: lawenf, l: "en", u: "enisa.europa.eu", k: report, kind: primary}
   - {n: "FBI IC3", t: lawenf, l: "en", u: "q:FBI IC3 fraud"}
-  - {n: "SecurityWeek", t: lawenf, l: "en", u: "https://www.securityweek.com/feed/"}
-  - {n: "Dark Reading", t: lawenf, l: "en", u: "https://www.darkreading.com/rss.xml"}
-  - {n: "Кіберполіція", t: lawenf, l: "uk", u: "cyberpolice.gov.ua"}
-  - {n: "Нацполіція", t: lawenf, l: "uk", u: "npu.gov.ua"}
-  - {n: "БЕБ", t: lawenf, l: "uk", u: "esbu.gov.ua"}
+  - {n: "SecurityWeek", t: lawenf, l: "en", u: "https://www.securityweek.com/feed/", kind: press}
+  - {n: "Dark Reading", t: lawenf, l: "en", u: "https://www.darkreading.com/rss.xml", kind: press}
+  - {n: "Кіберполіція", t: lawenf, l: "uk", u: "cyberpolice.gov.ua", kind: primary}
+  - {n: "Нацполіція", t: lawenf, l: "uk", u: "npu.gov.ua", kind: primary}
+  - {n: "БЕБ", t: lawenf, l: "uk", u: "esbu.gov.ua", kind: primary}
   - {n: "Офіс генпрокурора", t: lawenf, l: "uk", u: "q:Офіс генпрокурора шахрайство кол-центр"}
-  - {n: "CERT-UA", t: lawenf, l: "uk", u: "cert.gov.ua"}
+  - {n: "CERT-UA", t: lawenf, l: "uk", u: "cert.gov.ua", kind: primary}
+  # ── Банки України: тарифи й сервіси
+  - {n: "Банки України: сервіси", t: banks, l: "uk", u: "q:банк запустив сервіс клієнти застосунок"}
+  - {n: "Необанки", t: banks, l: "uk", u: "q:monobank OR Приват24 OR NovaPay"}
+  - {n: "Тарифи банків", t: banks, l: "uk", u: "q:банк тарифи комісія картки зміни"}
+  - {n: "Тарифи на перекази", t: banks, l: "uk", u: "q:банк тарифи перекази комісія з картки на картку зміни"}
+  - {n: "Нові платіжні сервіси банків", t: banks, l: "uk", u: "q:банк запустив платежі сервіс застосунок оплата"}
+  - {n: "Умови обслуговування карток", t: banks, l: "uk", u: "q:банк змінює умови картки ліміти перекази"}
+  # ── ЄМА та ринок у медіа
+  - {n: "ЄМА в медіа", t: media, l: "uk", u: "q:\"Асоціація ЄМА\" OR \"Асоціації ЄМА\""}
+  - {n: "AntiFraud HUB у медіа", t: media, l: "uk", u: "q:\"AntiFraud HUB\""}
+  - {n: "Open API Group у медіа", t: media, l: "uk", u: "q:\"Open API Group\" OR \"Open API HUB\" банкінг"}
+
+  # ── Telegram-канали: додаються лише після затвердження (приклад рядка нижче)
+  # - {n: "НБУ (Telegram)", t: regulation, l: "uk", u: "tg:nbu_ua", kind: primary}
